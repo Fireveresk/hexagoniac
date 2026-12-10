@@ -1,0 +1,17 @@
+{
+  "extends": "@hexrealms/config/tsconfig.node.json",
+  "compilerOptions": {
+    "composite": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/.tsbuildinfo"
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["test"],
+  "references": [
+    { "path": "../../packages/game-contracts" },
+    { "path": "../../packages/game-content" },
+    { "path": "../../packages/game-domain" },
+    { "path": "../../packages/game-db" }
+  ]
+}

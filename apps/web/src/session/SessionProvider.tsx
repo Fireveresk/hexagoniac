@@ -1,0 +1,69 @@
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+
+import { type ApiClient, createDefaultApiClient } from '../api/client';
+import { createTokenStore, type TokenStore } from './storage';
+
+export interface SessionContextValue {
+  readonly token: string | null;
+  readonly status: 'anonymous' | 'authenticated';
+  readonly client: ApiClient;
+  signInDev(sub: string): Promise<void>;
+  signOut(): void;
+}
+
+const SessionContext = createContext<SessionContextValue | null>(null);
+
+export function SessionProvider({ children, store }: { children: ReactNode; store?: TokenStore }) {
+  const tokenStore = useMemo(() => store ?? createTokenStore(window.localStorage), [store]);
+  const [token, setToken] = useState<string | null>(() => tokenStore.get());
+  const tokenRef = useRef<string | null>(token);
+
+  const client = useMemo(() => createDefaultApiClient(() => tokenRef.current), []);
+
+  const persist = useCallback(
+    (next: string | null) => {
+      tokenRef.current = next;
+      setToken(next);
+      if (next) tokenStore.set(next);
+      else tokenStore.clear();
+    },
+    [tokenStore],
+  );
+
+  const signInDev = useCallback(
+    async (sub: string) => {
+      const result = await client.devLogin(sub);
+      persist(result.token);
+    },
+    [client, persist],
+  );
+
+  const signOut = useCallback(() => persist(null), [persist]);
+
+  const value = useMemo<SessionContextValue>(
+    () => ({
+      token,
+      status: token ? 'authenticated' : 'anonymous',
+      client,
+      signInDev,
+      signOut,
+    }),
+    [token, client, signInDev, signOut],
+  );
+
+  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+}
+
+export function useSession(): SessionContextValue {
+  const value = useContext(SessionContext);
+  if (!value) throw new Error('useSession используется вне SessionProvider');
+  return value;
+}

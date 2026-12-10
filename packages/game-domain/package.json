@@ -1,0 +1,25 @@
+{
+  "name": "@hexrealms/game-domain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./hex": {
+      "types": "./dist/hex/index.d.ts",
+      "import": "./dist/hex/index.js"
+    },
+    "./server": {
+      "types": "./dist/server/index.d.ts",
+      "import": "./dist/server/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "devDependencies": {
+    "@hexrealms/config": "workspace:*"
+  }
+}

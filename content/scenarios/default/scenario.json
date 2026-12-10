@@ -1,0 +1,41 @@
+{
+  "id": "default",
+  "kind": "scenario",
+  "schemaVersion": "1.0.0",
+  "engineRange": ">=0.1.0 <1.0.0",
+  "parameters": {
+    "world": {
+      "radius": 12
+    },
+    "events": {
+      "chancePerMille": 90,
+      "weights": {
+        "treasure": 1,
+        "chest": 3,
+        "dungeon_entrance": 1,
+        "battle": 4
+      }
+    },
+    "dungeon": {
+      "minRooms": 6,
+      "maxRooms": 9,
+      "chestCount": 2
+    },
+    "rewards": {
+      "treasureGoldMin": 10,
+      "treasureGoldMax": 25,
+      "chestGoldMin": 5,
+      "chestGoldMax": 15
+    },
+    "combat": {
+      "tiers": [
+        { "enemyHp": 34, "enemyAttack": 1, "enemyDefense": 2, "enemySpeed": 6 },
+        { "enemyHp": 32, "enemyAttack": 2, "enemyDefense": 3, "enemySpeed": 7 },
+        { "enemyHp": 30, "enemyAttack": 3, "enemyDefense": 4, "enemySpeed": 8 },
+        { "enemyHp": 34, "enemyAttack": 4, "enemyDefense": 5, "enemySpeed": 9 },
+        { "enemyHp": 38, "enemyAttack": 5, "enemyDefense": 6, "enemySpeed": 10 }
+      ]
+    }
+  },
+  "assets": []
+}

@@ -1,0 +1,195 @@
+import {
+  ActiveCombatResultSchema,
+  ActiveDungeonResultSchema,
+  type CombatCommand,
+  type CombatResult,
+  CombatResultSchema,
+  type CombatSnapshot,
+  type CombatStartCommand,
+  DevLoginResultSchema,
+  type DungeonEnterCommand,
+  type DungeonExitCommand,
+  type DungeonSnapshot,
+  type DungeonTransitionResult,
+  DungeonTransitionResultSchema,
+  type EquipItemCommand,
+  type ErrorCode,
+  ErrorEnvelopeSchema,
+  type EventResolveCommand,
+  type EventResolveResult,
+  EventResolveResultSchema,
+  HealthSchema,
+  type InventoryResult,
+  InventoryResultSchema,
+  MeSchema,
+  MetaSchema,
+  type MoveCommand,
+  successEnvelopeSchema,
+  type WorldListResult,
+  WorldListResultSchema,
+  type WorldSnapshot,
+  WorldSnapshotSchema,
+} from '@hexrealms/game-contracts';
+import type { ZodType } from 'zod';
+
+import { env } from '../env';
+
+export type ClientErrorCode = ErrorCode | 'NETWORK' | 'INVALID_RESPONSE';
+
+export class ApiClientError extends Error {
+  readonly code: ClientErrorCode;
+  readonly status: number;
+
+  constructor(code: ClientErrorCode, status: number, message: string) {
+    super(message);
+    this.name = 'ApiClientError';
+    this.code = code;
+    this.status = status;
+  }
+}
+
+export interface ApiClientOptions {
+  readonly baseUrl: string;
+  readonly getToken?: () => string | null;
+  /** Подмена fetch в тестах. */
+  readonly fetchImpl?: typeof fetch;
+}
+
+export interface ApiClient {
+  health(): Promise<{ status: 'ok'; uptimeSeconds: number }>;
+  meta(): Promise<{
+    protocolVersion: string;
+    engineVersion: string;
+    worldgenVersion: string;
+    authMode: 'local' | 'supabase';
+    packs: string[];
+  }>;
+  me(): Promise<{ sub: string; mode: 'local' | 'supabase' }>;
+  devLogin(sub: string): Promise<{ token: string; tokenType: 'Bearer'; expiresInSeconds: number }>;
+  createWorld(commandId: string): Promise<WorldSnapshot>;
+  listWorlds(): Promise<WorldListResult>;
+  getWorld(worldId: string): Promise<WorldSnapshot>;
+  move(worldId: string, command: MoveCommand): Promise<WorldSnapshot>;
+  resolveEvent(
+    worldId: string,
+    eventId: string,
+    command: EventResolveCommand,
+  ): Promise<EventResolveResult>;
+  getActiveDungeon(worldId: string): Promise<{ dungeon: DungeonSnapshot | null }>;
+  getInventory(worldId: string): Promise<InventoryResult>;
+  getActiveCombat(worldId: string): Promise<{ combat: CombatSnapshot | null }>;
+  startCombat(worldId: string, command: CombatStartCommand): Promise<CombatResult>;
+  combatAction(combatId: string, command: CombatCommand): Promise<CombatResult>;
+  equipItem(worldId: string, command: EquipItemCommand): Promise<WorldSnapshot>;
+  enterDungeon(worldId: string, command: DungeonEnterCommand): Promise<DungeonTransitionResult>;
+  exitDungeon(worldId: string, command: DungeonExitCommand): Promise<DungeonTransitionResult>;
+}
+
+export function createApiClient(options: ApiClientOptions): ApiClient {
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const baseUrl = options.baseUrl.replace(/\/+$/, '');
+
+  async function request<T>(path: string, schema: ZodType<T>, init?: RequestInit): Promise<T> {
+    const headers = new Headers(init?.headers);
+    headers.set('accept', 'application/json');
+    if (init?.body !== undefined) headers.set('content-type', 'application/json');
+
+    const token = options.getToken?.() ?? null;
+    if (token) headers.set('authorization', `Bearer ${token}`);
+
+    let response: Response;
+    try {
+      response = await fetchImpl(`${baseUrl}${path}`, { ...init, headers });
+    } catch {
+      throw new ApiClientError('NETWORK', 0, 'Сеть недоступна');
+    }
+
+    const payload: unknown = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      const parsed = ErrorEnvelopeSchema.safeParse(payload);
+      if (parsed.success) {
+        throw new ApiClientError(
+          parsed.data.error.code,
+          response.status,
+          parsed.data.error.message,
+        );
+      }
+      throw new ApiClientError('INVALID_RESPONSE', response.status, 'Некорректный ответ сервера');
+    }
+
+    const parsed = successEnvelopeSchema(schema).safeParse(payload);
+    if (!parsed.success) {
+      throw new ApiClientError('INVALID_RESPONSE', response.status, 'Некорректный конверт ответа');
+    }
+    return parsed.data.data;
+  }
+
+  return {
+    health: () => request('/health', HealthSchema),
+    meta: () => request('/meta', MetaSchema),
+    me: () => request('/me', MeSchema),
+    devLogin: (sub: string) =>
+      request('/auth/dev-login', DevLoginResultSchema, {
+        method: 'POST',
+        body: JSON.stringify({ sub }),
+      }),
+    createWorld: (commandId: string) =>
+      request('/worlds', WorldSnapshotSchema, {
+        method: 'POST',
+        body: JSON.stringify({ commandId }),
+      }),
+    listWorlds: () => request('/worlds', WorldListResultSchema),
+    getWorld: (worldId: string) =>
+      request(`/worlds/${encodeURIComponent(worldId)}`, WorldSnapshotSchema),
+    move: (worldId: string, command: MoveCommand) =>
+      request(`/worlds/${encodeURIComponent(worldId)}/move`, WorldSnapshotSchema, {
+        method: 'POST',
+        body: JSON.stringify(command),
+      }),
+    resolveEvent: (worldId, eventId, command) =>
+      request(
+        `/worlds/${encodeURIComponent(worldId)}/events/${encodeURIComponent(eventId)}/resolve`,
+        EventResolveResultSchema,
+        { method: 'POST', body: JSON.stringify(command) },
+      ),
+    getActiveDungeon: (worldId) =>
+      request(`/worlds/${encodeURIComponent(worldId)}/dungeons/active`, ActiveDungeonResultSchema),
+    getInventory: (worldId) =>
+      request(`/worlds/${encodeURIComponent(worldId)}/inventory`, InventoryResultSchema),
+    getActiveCombat: (worldId) =>
+      request(`/worlds/${encodeURIComponent(worldId)}/combat/active`, ActiveCombatResultSchema),
+    startCombat: (worldId, command) =>
+      request(`/worlds/${encodeURIComponent(worldId)}/combat/start`, CombatResultSchema, {
+        method: 'POST',
+        body: JSON.stringify(command),
+      }),
+    combatAction: (combatId, command) =>
+      request(`/combat/${encodeURIComponent(combatId)}/action`, CombatResultSchema, {
+        method: 'POST',
+        body: JSON.stringify(command),
+      }),
+    equipItem: (worldId, command) =>
+      request(`/worlds/${encodeURIComponent(worldId)}/equipment/equip`, WorldSnapshotSchema, {
+        method: 'POST',
+        body: JSON.stringify(command),
+      }),
+    enterDungeon: (worldId, command) =>
+      request(
+        `/worlds/${encodeURIComponent(worldId)}/dungeons/enter`,
+        DungeonTransitionResultSchema,
+        { method: 'POST', body: JSON.stringify(command) },
+      ),
+    exitDungeon: (worldId, command) =>
+      request(
+        `/worlds/${encodeURIComponent(worldId)}/dungeons/exit`,
+        DungeonTransitionResultSchema,
+        { method: 'POST', body: JSON.stringify(command) },
+      ),
+  };
+}
+
+/** Клиент по умолчанию использует адрес API из окружения. */
+export function createDefaultApiClient(getToken: () => string | null): ApiClient {
+  return createApiClient({ baseUrl: env.apiUrl, getToken });
+}

@@ -1,0 +1,35 @@
+import { type LevelStats, statsForLevel } from './progression.js';
+
+export interface EquipmentBonus {
+  readonly attack?: number;
+  readonly defense?: number;
+  readonly speed?: number;
+}
+
+/** MVP-экипировка: предметы из сундуков. */
+export const EQUIPMENT: Readonly<Record<string, EquipmentBonus>> = {
+  'iron-sword': { attack: 1 },
+  'leather-armor': { defense: 1 },
+};
+
+export function isEquippable(itemKey: string): boolean {
+  return itemKey in EQUIPMENT;
+}
+
+/** Базовые статы уровня плюс суммарные бонусы экипировки. */
+export function statsWithEquipment(level: number, equipment: readonly string[]): LevelStats {
+  const base = statsForLevel(level);
+  let attack = base.attack;
+  let defense = base.defense;
+  let speed = base.speed;
+
+  for (const itemKey of equipment) {
+    const bonus = EQUIPMENT[itemKey];
+    if (!bonus) continue;
+    attack += bonus.attack ?? 0;
+    defense += bonus.defense ?? 0;
+    speed += bonus.speed ?? 0;
+  }
+
+  return { maxHp: base.maxHp, attack, defense, speed };
+}

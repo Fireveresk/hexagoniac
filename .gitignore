@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+.pnpm-cache/
+
+# Bootstrap toolchain installed into the workspace (corepack)
+.corepack/
+.tools/
+.playwright-browsers/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Tests
+coverage/
+playwright-report/
+test-results/
+blob-report/
+dist-packs/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!.env.staging.example
+
+# Local data
+.data/
+.tmp/
+*.local
+*.log
+.DS_Store
+Thumbs.db

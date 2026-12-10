@@ -1,0 +1,48 @@
+@import 'tailwindcss';
+
+:root {
+  --hr-bg: #0b1020;
+  --hr-surface: #141a2e;
+  --hr-border: #2a3350;
+  --hr-fg: #e8ecf8;
+  --hr-muted: #9aa4c0;
+  --hr-accent: #6ea8fe;
+  --hr-danger: #ff6b6b;
+  --hr-fog-unknown: #05070f;
+  --hr-fog-explored: #1b2238;
+  --hr-fog-visible: #2d3a5f;
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--hr-bg);
+  color: var(--hr-fg);
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--hr-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

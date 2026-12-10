@@ -1,0 +1,11 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./packages/game-contracts" },
+    { "path": "./packages/game-domain" },
+    { "path": "./packages/game-db" },
+    { "path": "./packages/game-content" },
+    { "path": "./packages/game-renderer" },
+    { "path": "./apps/api" }
+  ]
+}

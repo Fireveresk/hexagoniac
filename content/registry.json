@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "1.0.0",
+  "entries": [
+    {
+      "id": "default-theme",
+      "kind": "theme",
+      "path": "themes/default",
+      "version": "1.0.0",
+      "sha256": "e462ad456ec53977d8a09923936db8c420559c99904071443f5342772ea0b4e1",
+      "engineRange": ">=0.1.0 <1.0.0"
+    },
+    {
+      "id": "ember-theme",
+      "kind": "theme",
+      "path": "themes/ember",
+      "version": "1.0.0",
+      "sha256": "2478f417e3371e3ed0890d4fde7b261a363e55fa6594e6cf5480d44eef09078a",
+      "engineRange": ">=0.1.0 <1.0.0"
+    },
+    {
+      "id": "default-scenario",
+      "kind": "scenario",
+      "path": "scenarios/default",
+      "version": "1.0.0",
+      "sha256": "3c70ad6d15a3d51d04421199878024fe9c18d42ba3cf108a4a93cbd95c0fcbe9",
+      "engineRange": ">=0.1.0 <1.0.0"
+    },
+    {
+      "id": "ember-scenario",
+      "kind": "scenario",
+      "path": "scenarios/ember",
+      "version": "1.0.0",
+      "sha256": "938caa6dee0fe1153d5ea5e58392c1008920ed1a89a66811db677dd45ca35c4f",
+      "engineRange": ">=0.1.0 <1.0.0"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: hexrealms-postgres
+    environment:
+      POSTGRES_USER: hexrealms
+      POSTGRES_PASSWORD: hexrealms
+      POSTGRES_DB: hexrealms
+    ports:
+      - '5432:5432'
+    volumes:
+      - hexrealms-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U hexrealms -d hexrealms']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  hexrealms-pgdata:

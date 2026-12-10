@@ -1,0 +1,1108 @@
+{
+  "meta": {
+    "project": "HEXREALMS",
+    "backlogVersion": "1.0",
+    "specVersion": "1.0",
+    "generatedAt": "2026-12-10",
+    "status": "proposed",
+    "note": "Single source of truth for the GitHub backlog. Edit here, then run scripts/render-backlog.mjs."
+  },
+  "labels": [
+    { "name": "area/domain", "color": "1f6feb", "description": "Game domain core: hex, worldgen, fog, events, combat" },
+    { "name": "area/contracts", "color": "0e8a16", "description": "Wire contracts, Zod schemas, protocol versioning" },
+    { "name": "area/db", "color": "5319e7", "description": "Drizzle schema, migrations, persistence" },
+    { "name": "area/api", "color": "fbca04", "description": "Authoritative HTTP service" },
+    { "name": "area/web", "color": "d93f0b", "description": "React application shell" },
+    { "name": "area/renderer", "color": "c5def5", "description": "Phaser rendering package" },
+    { "name": "area/ui", "color": "f9d0c4", "description": "HUD, responsive layout, accessibility" },
+    { "name": "area/content", "color": "bfd4f2", "description": "Theme and scenario packs" },
+    { "name": "area/qa", "color": "b60205", "description": "Tests, security, acceptance evidence" },
+    { "name": "area/devops", "color": "006b75", "description": "CI, Docker, environments, releases" },
+    { "name": "area/docs", "color": "cccccc", "description": "Architecture, ADR, runbooks" },
+    { "name": "type/feat", "color": "a2eeef", "description": "New capability" },
+    { "name": "type/chore", "color": "ededed", "description": "Tooling and maintenance" },
+    { "name": "type/test", "color": "d4c5f9", "description": "Verification work" },
+    { "name": "type/docs", "color": "ffffff", "description": "Documentation" },
+    { "name": "type/decision", "color": "fef2c0", "description": "Requires an explicit decision or ADR" },
+    { "name": "priority/P0", "color": "b60205", "description": "Blocks the milestone" },
+    { "name": "priority/P1", "color": "d93f0b", "description": "Required for MVP acceptance" },
+    { "name": "priority/P2", "color": "fbca04", "description": "Should have, can slip" },
+    { "name": "owner/game-director", "color": "0052cc", "description": "Owned by Game Director" },
+    { "name": "owner/game-designer", "color": "5319e7", "description": "Owned by Game Designer" },
+    { "name": "owner/gameplay-engineer", "color": "006b75", "description": "Owned by Gameplay Engineer" },
+    { "name": "owner/backend-multiplayer", "color": "1d76db", "description": "Owned by Backend & Multiplayer Engineer" },
+    { "name": "owner/ui-ux", "color": "d93f0b", "description": "Owned by UI/UX Engineer" },
+    { "name": "owner/art-pipeline", "color": "bfd4f2", "description": "Owned by Art & Content Pipeline Engineer" },
+    { "name": "owner/qa-security", "color": "b60205", "description": "Owned by QA & Security Engineer" },
+    { "name": "owner/devops-release", "color": "0e8a16", "description": "Owned by DevOps & Release Engineer" }
+  ],
+  "milestones": [
+    { "title": "M0 — Foundation (Phase 0)", "description": "Repo, contracts, CI, ADRs, skeletons. Gate: build+test green, contracts v0.1 frozen." },
+    { "title": "M1 — Solo Walk", "description": "Auth, seeded world, movement, server-side fog, persistence. Gate: walk + refresh demo." },
+    { "title": "M2 — Events & Dungeons", "description": "Event tables, event resolution, dungeon generation and lifecycle, loot. Gate: full loop demo." },
+    { "title": "M3 — Combat", "description": "Server-authoritative turn-based combat, rewards, progression. Gate: PvE battle demo." },
+    { "title": "M4 — Hardening & RC", "description": "Acceptance evidence, security, a11y, perf, staging, v0.1.0." },
+    { "title": "M5 — Content Packs", "description": "Post-MVP: theme/scenario pack systems and the mechanics-invariance proof." }
+  ],
+  "issues": [
+    {
+      "id": "HR-001",
+      "title": "Зафиксировать ADR-пакет v1 по архитектурным решениям §5",
+      "milestone": "M0 — Foundation (Phase 0)",
+      "type": "decision",
+      "area": "docs",
+      "priority": "P0",
+      "owner": "game-director",
+      "estimateDays": 1,
+      "dependsOn": [],
+      "acceptance": [
+        "Созданы 12 ADR (docs/adr/0001..0012), покрывающих 25 решений ARCHITECTURE_AUDIT.md §5; в docs/adr/README.md — таблица соответствия MD-01…MD-25 → ADR.",
+        "Каждый ADR содержит контекст, решение, альтернативы, последствия и затронутые задачи.",
+        "ADR-индекс docs/adr/README.md связывает решения с issues и путями кода."
+      ],
+      "tests": ["Ревью Game Director: нет противоречий с ARCHITECTURE_AUDIT.md §5"]
+    },
+    {
+      "id": "HR-002",
+      "title": "Поднять pnpm-монорепо и зафиксировать тулчейн",
+      "milestone": "M0 — Foundation (Phase 0)",
+      "type": "chore",
+      "area": "devops",
+      "priority": "P0",
+      "owner": "devops-release",
+      "estimateDays": 1,
+      "dependsOn": [],
+      "acceptance": [
+        "Корневой package.json с workspaces, packageManager (pnpm), engines >=22 <25; .nvmrc; .editorconfig; .gitignore.",
+        "Каталоги apps/*, packages/*, content/*, docs/, e2e/ существуют согласно структуре репозитория.",
+        "pnpm install на чистой машине успешен; pnpm -r build и pnpm -r test проходят на пустых пакетах."
+      ],
+      "tests": ["CI-джоб install+build зелёный", "Проверка версий: node -v, pnpm -v в логе CI"]
+    },
+    {
+      "id": "HR-003",
+      "title": "Общие конфиги TypeScript, ESLint, Prettier, Vitest",
+      "milestone": "M0 — Foundation (Phase 0)",
+      "type": "chore",
+      "area": "devops",
+      "priority": "P0",
+      "owner": "devops-release",
+      "estimateDays": 0.5,
+      "dependsOn": ["HR-002"],
+      "acceptance": [
+        "packages/config экспортирует базовый tsconfig (strict, ESM, project references) и пресеты для web/server.",
+        "ESLint flat config: запрет Math.random() в game-domain, запрет innerHTML, правила порядка импортов.",
+        "Vitest-пресет с покрытием и общими setup-файлами; Prettier единый."
+      ],
+      "tests": ["Линт намеренно нарушающего файла падает; typecheck ловит strict-ошибку"]
+    },
+    {
+      "id": "HR-004",
+      "title": "game-contracts v0.1: гексы, команды, снапшоты, ошибки, версия протокола",
+      "milestone": "M0 — Foundation (Phase 0)",
+      "type": "feat",
+      "area": "contracts",
+      "priority": "P0",
+      "owner": "game-director",
+      "estimateDays": 1,
+      "dependsOn": ["HR-002", "HR-003"],
+      "acceptance": [
+        "Zod-схемы v0.1: HexCoord, WorldSnapshot (extent, legalMoves), MapWindow, MoveCommand, CommandResult, ErrorEnvelope, манифест пака.",
+        "Единый конверт {ok, data|error{code,message,details?}, requestId, serverTime, protocolVersion}; коды ошибок — закрытый enum.",
+        "protocolVersion, engineVersion, schemaVersion/engineRange пака экспортируются.",
+        "Каждая команда несёт commandId и expectedRevision.",
+        "Правило эволюции до 1.0: только аддитивные изменения, minor-bump protocolVersion на каждой вехе; контракты событий, подземелий и боя добавляются в HR-203/HR-204/HR-304, а не здесь."
+      ],
+      "tests": ["Round-trip валидных примеров", "Отказ на неизвестных полях и битых enum", "Полнота кодов ошибок"]
+    },
+    {
+      "id": "HR-005",
+      "title": "game-domain: гекс-геометрия, PRNG-потоки, канонический хеш",
+      "milestone": "M0 — Foundation (Phase 0)",
+      "type": "feat",
+      "area": "domain",
+      "priority": "P0",
+      "owner": "gameplay-engineer",
+      "estimateDays": 1.5,
+      "dependsOn": ["HR-003"],
+      "acceptance": [
+        "Аксиальные q,r: соседи, расстояние (кубическое), диски и кольца; диск r=12 содержит 469 клеток.",
+        "xoshiro128** с seed из SHA-256(seed|worldgenVersion|purpose|streamId); потоки worldgen/events/combat/loot независимы.",
+        "Пакет разделён на client-safe подпуть (гекс-геометрия) и server-only (worldgen/events/combat); ESLint запрещает web и renderer импортировать server-only.",
+        "Каноническая сериализация (отсортированные ключи, без float) и sha256-хеш состояния; пакет не импортирует React, Phaser, БД, сеть."
+      ],
+      "tests": ["Golden-векторы соседей и расстояний", "Одинаковый seed даёт одинаковую последовательность", "Разные потоки не коррелируют"]
+    },
+    {
+      "id": "HR-006",
+      "title": "game-db: схема Drizzle, миграции, локальный Postgres",
+      "milestone": "M0 — Foundation (Phase 0)",
+      "type": "feat",
+      "area": "db",
+      "priority": "P0",
+      "owner": "backend-multiplayer",
+      "estimateDays": 1,
+      "dependsOn": ["HR-002"],
+      "acceptance": [
+        "Таблицы: users, worlds, world_players (включая explored bytea), characters, world_events, dungeon_instances, combat_sessions, reward_grants, inventory_items, command_log.",
+        "Миграции Drizzle forward-only; лимиты полей; explored — единое bytea-поле, бит = индекс канонического обхода диска; unique(combat_id) в reward_grants; command_log уникален по (world_id, command_id).",
+        "docker-compose.yml с Postgres для локальной разработки и скрипт миграции; .env.example."
+      ],
+      "tests": ["migrate up на пустой БД и повторный запуск идемпотентен", "Уникальный индекс command_log проверен тестом"]
+    },
+    {
+      "id": "HR-007",
+      "title": "apps/api skeleton: конфиг, health, конверт ошибок, JWKS-аутентификация",
+      "milestone": "M0 — Foundation (Phase 0)",
+      "type": "feat",
+      "area": "api",
+      "priority": "P0",
+      "owner": "backend-multiplayer",
+      "estimateDays": 1.5,
+      "dependsOn": ["HR-004", "HR-006"],
+      "acceptance": [
+        "Fastify-приложение: env-валидация Zod при старте, /health и /ready, requestId, структурные логи pino.",
+        "Middleware проверки Supabase JWT по JWKS с кэшем ключей, проверкой iss/aud/exp; 401 в едином конверте.",
+        "Базовый rate limit на публичных и auth-эндпоинтах с конфигурируемыми лимитами.",
+        "Обработчик ошибок не раскрывает внутренние детали и не логирует тела скрытых данных."
+      ],
+      "tests": ["health/ready 200", "Без токена — 401 AUTH_REQUIRED", "Битый токен — 401, ключ не найден — обновление JWKS"]
+    },
+    {
+      "id": "HR-008",
+      "title": "apps/web skeleton: Vite+React+Tailwind, роутинг, типизированный API-клиент",
+      "milestone": "M0 — Foundation (Phase 0)",
+      "type": "feat",
+      "area": "web",
+      "priority": "P0",
+      "owner": "ui-ux",
+      "estimateDays": 1.5,
+      "dependsOn": ["HR-004"],
+      "acceptance": [
+        "Vite + React + TS + Tailwind; маршруты: /login, /worlds, /world/:id; responsive shell с safe-area.",
+        "Типизированный клиент из game-contracts, единая обработка конверта и кодов ошибок.",
+        "Локали: типизированные ключи, fallback ru, ни одной пользовательской строки в компонентах.",
+        "Провайдер сессии и защищённые роуты; тестовый мост window.__HEXREALMS__ только в dev/test."
+      ],
+      "tests": ["Сборка без ошибок типов", "Smoke: неавторизованный редирект на /login"]
+    },
+    {
+      "id": "HR-009",
+      "title": "CI: typecheck, lint, unit, build, миграции",
+      "milestone": "M0 — Foundation (Phase 0)",
+      "type": "chore",
+      "area": "devops",
+      "priority": "P0",
+      "owner": "devops-release",
+      "estimateDays": 0.5,
+      "dependsOn": ["HR-002", "HR-003"],
+      "acceptance": [
+        "GitHub Actions: pnpm cache, install, typecheck, lint, test, build; отдельный джоб поднимает Postgres и прогоняет миграции.",
+        "Отдельный шаг проверяет, что docs/plan/GITHUB_ISSUES.md совпадает с рендером backlog (render-backlog --check).",
+        "Провал любого шага блокирует мерж; описаны branch protection и required checks.",
+        "Время пайплайна до 8 минут на пустом проекте."
+      ],
+      "tests": ["Намеренно сломанный PR красный", "Лог содержит версии Node и pnpm"]
+    },
+    {
+      "id": "HR-010",
+      "title": "AGENTS.md, architecture.md и runbook локального запуска",
+      "milestone": "M0 — Foundation (Phase 0)",
+      "type": "docs",
+      "area": "docs",
+      "priority": "P0",
+      "owner": "game-director",
+      "estimateDays": 0.5,
+      "dependsOn": ["HR-001"],
+      "acceptance": [
+        "AGENTS.md: роли, карта владения путями, правило «контракты до параллельной работы», формат отчёта задачи.",
+        "docs/architecture.md: слои, зависимости, диаграмма потоков команд и событий, запрещённые зависимости домена.",
+        "docs/runbooks/dev-setup.md: установка pnpm/Docker, env, миграции, запуск api и web, типовые ошибки."
+      ],
+      "tests": ["Новый участник проходит runbook без вопросов (проверка ревьюером)"]
+    },
+    {
+      "id": "HR-011",
+      "title": "Профили агентов и навыки: .codex/agents и .agents/skills",
+      "milestone": "M0 — Foundation (Phase 0)",
+      "type": "docs",
+      "area": "docs",
+      "priority": "P1",
+      "owner": "game-director",
+      "estimateDays": 1,
+      "dependsOn": ["HR-001"],
+      "acceptance": [
+        "8 профилей агентов с зоной ответственности, входами/выходами, критериями приёмки и запретами.",
+        "8 навыков с пошаговыми процедурами: hex-domain-design, turn-based-combat, content-pack-authoring, responsive-game-ui, multiplayer-authority, playwright-game-qa, phaser-rendering-pipeline, release-readiness.",
+        "Явно указано, что эти файлы — документация для людей и агентов, а не runtime-зависимость игры."
+      ],
+      "tests": ["Каждый навык содержит предусловия, шаги, проверку результата"]
+    },
+    {
+      "id": "HR-012",
+      "title": "Модель угроз v0.1 и security-чеклист",
+      "milestone": "M0 — Foundation (Phase 0)",
+      "type": "docs",
+      "area": "qa",
+      "priority": "P1",
+      "owner": "qa-security",
+      "estimateDays": 0.5,
+      "dependsOn": ["HR-001", "HR-007"],
+      "acceptance": [
+        "Модель угроз: активы (мир, прогресс, токены, паки), акторы, поверхности атаки, STRIDE-таблица.",
+        "Отдельный раздел «утечка тумана»: что считается скрытым, где может утечь (API, ошибки, логи, телеметрия).",
+        "Чеклист для ревью PR: авторизация, валидация входа, лимиты, отсутствие скрытых данных в ответах."
+      ],
+      "tests": ["Ревью qa-security: чеклист применим к каждому PR"]
+    },
+    {
+      "id": "HR-013",
+      "title": "Каркас Playwright и спецификация тестового моста",
+      "milestone": "M0 — Foundation (Phase 0)",
+      "type": "chore",
+      "area": "qa",
+      "priority": "P0",
+      "owner": "qa-security",
+      "estimateDays": 1,
+      "dependsOn": ["HR-008", "HR-009", "HR-006"],
+      "acceptance": [
+        "e2e/ проект: конфиг с вьюпортами 390×844, 834×1112, 1440×900; запуск против локального стека.",
+        "packages/test-utils: серверная фикстура создаёт пользователя и мир с фиксированным seed для E2E.",
+        "Спецификация window.__HEXREALMS__: getState, dispatch, getFog — только чтение и команды; seed задаётся серверной фикстурой, клиент его не выбирает.",
+        "Один smoke-тест: приложение открывается, неавторизованный редиректится на /login."
+      ],
+      "tests": ["e2e-джоб в CI зелёный", "В production-сборке мост отсутствует (проверка тестом)", "Фикстура воспроизводит мир по seed побайтово"]
+    },
+    {
+      "id": "HR-014",
+      "title": "Дефолтная тема, локали ru/en и подмножество схемы ThemePack",
+      "milestone": "M0 — Foundation (Phase 0)",
+      "type": "feat",
+      "area": "content",
+      "priority": "P0",
+      "owner": "art-pipeline",
+      "estimateDays": 1,
+      "dependsOn": ["HR-004"],
+      "acceptance": [
+        "content/themes/default: токены (цвета, типографика, отступы, три состояния тумана), спрайт-манифест с плейсхолдерами, локали ru и en.",
+        "Подмножество схемы ThemePack в game-contracts: schemaVersion, tokens, sprites, fonts, locales; strict-режим и явный запрет полей, влияющих на механику.",
+        "Валидатор темы запускается в CI; отсутствующий ключ локали — ошибка, а не пустая строка."
+      ],
+      "tests": ["Валидная дефолтная тема проходит", "Тема с полем урона отклоняется", "Пропущенный ключ локали ломает сборку"]
+    },
+    {
+      "id": "HR-015",
+      "title": "AuthPort и локальный auth-адаптер для dev и CI",
+      "milestone": "M0 — Foundation (Phase 0)",
+      "type": "feat",
+      "area": "api",
+      "priority": "P0",
+      "owner": "backend-multiplayer",
+      "estimateDays": 1.5,
+      "dependsOn": ["HR-007"],
+      "acceptance": [
+        "Интерфейс AuthPort: signup, login, refresh, logout, verify(token); домен и API не знают, Supabase это или локальный адаптер.",
+        "Локальный адаптер выпускает асимметричные JWT тестовым ключом, отдаёт локальный JWKS и автоматически подтверждает пользователей.",
+        "Supabase-адаптер за тем же интерфейсом; выбор через env; включение локального адаптера в production падает при старте."
+      ],
+      "tests": ["Полный логин через локальный адаптер", "Локальный адаптер в production-конфиге отклонён", "JWT проверяется тем же middleware, что и Supabase-токен"]
+    },
+
+    {
+      "id": "HR-101",
+      "title": "Генератор мира v1 для small-мира и worldHash",
+      "milestone": "M1 — Solo Walk",
+      "type": "feat",
+      "area": "domain",
+      "priority": "P0",
+      "owner": "gameplay-engineer",
+      "estimateDays": 1.5,
+      "dependsOn": ["HR-005"],
+      "acceptance": [
+        "Детерминированная генерация диска r=12: биомы по seed и проходимость. Стоимость шага — атрибут террейна, зарезервированный под pathfinding Phase 2 (в MVP не расходуется). Точки интереса не генерируются здесь — это ответственность HR-202.",
+        "worldHash — sha256 канонического описания мира; одинаковые (seed, worldgenVersion) дают одинаковый хеш.",
+        "Генерация не мутирует входные данные и укладывается в 100 мс на малом мире."
+      ],
+      "tests": ["Golden-хеш для фиксированного seed", "Разные seed дают разные миры", "Повторная генерация побайтово совпадает"]
+    },
+    {
+      "id": "HR-102",
+      "title": "Проекция тумана и оконный API карты",
+      "milestone": "M1 — Solo Walk",
+      "type": "feat",
+      "area": "domain",
+      "priority": "P0",
+      "owner": "gameplay-engineer",
+      "estimateDays": 1.5,
+      "dependsOn": ["HR-005", "HR-004", "HR-101"],
+      "acceptance": [
+        "explored хранится единым bytea-полем в world_players; бит = индекс канонического обхода диска, зафиксированного golden-тестом в game-domain.",
+        "visible пересчитывается из позиции при каждом снапшоте; радиус 2 — константа MVP, в M2 приходит из ruleset сценарного пака (HR-207).",
+        "Проекция отдаёт только клетки explored ∪ visible, extent мира и legalMoves (только координаты); неизвестные клетки не сериализуются.",
+        "Окно карты ограничено по размеру и координатам, запрос вне границ отклоняется."
+      ],
+      "tests": ["Property-тест: ни одна клетка вне explored∪visible не появляется в проекции", "visible уменьшается при удалении от персонажа"]
+    },
+    {
+      "id": "HR-103",
+      "title": "API миров: создание, список, снапшот",
+      "milestone": "M1 — Solo Walk",
+      "type": "feat",
+      "area": "api",
+      "priority": "P0",
+      "owner": "backend-multiplayer",
+      "estimateDays": 1,
+      "dependsOn": ["HR-007", "HR-006", "HR-101", "HR-102"],
+      "acceptance": [
+        "POST /worlds создаёт мир; seed генерируется сервером и никогда не возвращается клиенту.",
+        "GET /worlds возвращает список миров игрока; GET /worlds/:id — снапшот с позицией, ревизией, extent, legalMoves и проекцией.",
+        "Любой доступ к чужому миру — 403/404 без раскрытия существования."
+      ],
+      "tests": ["Авторизация: чужой мир недоступен", "Создание идемпотентно по commandId", "Снапшот не содержит скрытых клеток"]
+    },
+    {
+      "id": "HR-104",
+      "title": "Команда перемещения: соседство, стоимость, ревизия, идемпотентность",
+      "milestone": "M1 — Solo Walk",
+      "type": "feat",
+      "area": "api",
+      "priority": "P0",
+      "owner": "backend-multiplayer",
+      "estimateDays": 1.5,
+      "dependsOn": ["HR-103", "HR-102"],
+      "acceptance": [
+        "POST /worlds/:id/move разрешает переход только если целевая клетка входит в legalMoves предыдущего снапшота; обновляет explored и позицию в одной транзакции.",
+        "Ответ содержит новый снапшот с пересчитанными legalMoves; переход в неизвестную клетку вне legalMoves — 422.",
+        "Повтор с тем же commandId возвращает сохранённый результат; несовпадение expectedRevision — 409 REVISION_CONFLICT.",
+        "Нелегальный шаг — 422 с машинным кодом; автосейв происходит в той же транзакции."
+      ],
+      "tests": ["Нелегальные шаги отклоняются", "Replay с тем же commandId не двигает дважды", "После 409 состояние не изменилось"]
+    },
+    {
+      "id": "HR-105",
+      "title": "game-renderer: hex-сетка на Phaser 4.2.1, камера, culling",
+      "milestone": "M1 — Solo Walk",
+      "type": "feat",
+      "area": "renderer",
+      "priority": "P0",
+      "owner": "ui-ux",
+      "estimateDays": 2,
+      "dependsOn": ["HR-008", "HR-004", "HR-014"],
+      "acceptance": [
+        "Пакет без импортов React; публичный интерфейс: createHexRenderer(canvas, theme) → handle с on('cellClick') и render(snapshot). Phaser зафиксирован на 4.2.1.",
+        "Отрисовка pointy-top сетки из снапшота, панорамирование и зум, отсечение невидимых клеток, пул объектов.",
+        "Террейн и состояния тумана берутся из токенов темы, а не из хардкода."
+      ],
+      "tests": ["Unit: axial→pixel для известных клеток", "Visual smoke: скриншот сетки", "Проверка отсутствия React в зависимостях пакета"]
+    },
+    {
+      "id": "HR-106",
+      "title": "Ввод и движение: тап/клик, подсветка соседей, клавиатура, reconcile",
+      "milestone": "M1 — Solo Walk",
+      "type": "feat",
+      "area": "ui",
+      "priority": "P0",
+      "owner": "ui-ux",
+      "estimateDays": 1.5,
+      "dependsOn": ["HR-105", "HR-103"],
+      "acceptance": [
+        "Клик/тап по клетке из legalMoves отправляет move; клиент не вычисляет легальность сам и не подсвечивает клетки вне списка.",
+        "Клавиатурная навигация: 6 направлений, фокус на гексе, активация Enter/Space.",
+        "Оптимистичная анимация шага откатывается к снапшоту сервера при ошибке или расхождении."
+      ],
+      "tests": ["E2E: шаг меняет позицию и ревизию", "E2E: 409 откатывает визуальную позицию"]
+    },
+    {
+      "id": "HR-107",
+      "title": "HUD и отрисовка трёх состояний тумана на токенах темы",
+      "milestone": "M1 — Solo Walk",
+      "type": "feat",
+      "area": "ui",
+      "priority": "P0",
+      "owner": "ui-ux",
+      "estimateDays": 1,
+      "dependsOn": ["HR-105", "HR-102", "HR-014"],
+      "acceptance": [
+        "HUD: позиция, координаты, ресурсы-заглушки, кнопка меню; не перекрывает карту на 390 px.",
+        "unknown/explored/visible различимы формой и контрастом, не только цветом (проверка ч/б).",
+        "Все подписи — из локалей темы, без строк в компонентах."
+      ],
+      "tests": ["Визуальная проверка трёх состояний", "Скриншоты на 390 и 1440"]
+    },
+    {
+      "id": "HR-108",
+      "title": "Auth-эндпоинты и серверная сессия через AuthPort",
+      "milestone": "M1 — Solo Walk",
+      "type": "feat",
+      "area": "api",
+      "priority": "P0",
+      "owner": "backend-multiplayer",
+      "estimateDays": 1,
+      "dependsOn": ["HR-015", "HR-007"],
+      "acceptance": [
+        "Эндпоинты регистрации, входа, refresh и logout работают через AuthPort, а не напрямую с Supabase.",
+        "Middleware принимает токены и локального, и Supabase-адаптера одинаково; истёкший токен даёт 401 AUTH_REQUIRED.",
+        "Пароли и токены не попадают в логи; ошибки аутентификации не раскрывают, существует ли пользователь."
+      ],
+      "tests": ["Интеграционный тест полного цикла на локальном адаптере", "Логи не содержат токенов", "Одинаковый ответ для неверного пароля и несуществующего пользователя"]
+    },
+    {
+      "id": "HR-109",
+      "title": "Bootstrap API: /me и список миров",
+      "milestone": "M1 — Solo Walk",
+      "type": "feat",
+      "area": "api",
+      "priority": "P0",
+      "owner": "backend-multiplayer",
+      "estimateDays": 0.5,
+      "dependsOn": ["HR-103", "HR-108"],
+      "acceptance": [
+        "GET /me возвращает профиль, привязанный к auth_sub, и создаёт запись при первом входе.",
+        "GET /worlds отдаёт миры с временем последнего входа; продолжение восстанавливает позицию и ревизию без клиентского кеша.",
+        "Профиль не содержит служебных полей Auth-провайдера."
+      ],
+      "tests": ["Интеграционный тест: первый вход создаёт профиль, повторный не дублирует"]
+    },
+    {
+      "id": "HR-110",
+      "title": "Security-набор: отсутствие скрытых данных в ответах и логах",
+      "milestone": "M1 — Solo Walk",
+      "type": "test",
+      "area": "qa",
+      "priority": "P0",
+      "owner": "qa-security",
+      "estimateDays": 1,
+      "dependsOn": ["HR-102", "HR-103", "HR-104", "HR-013"],
+      "acceptance": [
+        "Свежий игрок обходит все эндпоинты; тест собирает все координаты и события из ответов и логов.",
+        "Утверждение: множество полученных клеток ⊆ explored ∪ visible на момент запроса.",
+        "Тест падает при добавлении эндпоинта, отдающего сырую карту, и при логировании скрытых координат.",
+        "Маршруты перечисляются из реестра Fastify; маршрут без аннотации projection-aware ломает тест, набор прогоняется в M2–M4 на каждом новом маршруте.",
+        "Клиентский бандл не содержит модулей game-domain/server и не получает seed — проверка сборки, а не только ответов API."
+      ],
+      "tests": ["Property-тест на всех маршрутах", "Мутационная проверка: подмена на «отдать всё» ломает тест"]
+    },
+    {
+      "id": "HR-111",
+      "title": "Determinism-suite: golden-хеши и независимость потоков PRNG",
+      "milestone": "M1 — Solo Walk",
+      "type": "test",
+      "area": "qa",
+      "priority": "P0",
+      "owner": "qa-security",
+      "estimateDays": 1,
+      "dependsOn": ["HR-005", "HR-101"],
+      "acceptance": [
+        "Golden-файлы с worldHash и первыми N значениями каждого потока; тест ловит любое изменение генератора.",
+        "Проверка, что изменение потока combat не влияет на worldgen и events.",
+        "Тест запускается в CI на обеих версиях Node из матрицы."
+      ],
+      "tests": ["Golden-файлы в репозитории", "Мутация PRNG ломает тест"]
+    },
+    {
+      "id": "HR-112",
+      "title": "Responsive-матрица и touch-жесты",
+      "milestone": "M1 — Solo Walk",
+      "type": "test",
+      "area": "qa",
+      "priority": "P0",
+      "owner": "qa-security",
+      "estimateDays": 1,
+      "dependsOn": ["HR-106", "HR-107"],
+      "acceptance": [
+        "Playwright на 390×844, 834×1112, 1440×900: карта и HUD не перекрываются, нет горизонтального скролла.",
+        "Pinch-zoom проверяется через CDP Input.dispatchTouchEvent (две точки), drag-pan — touch-эмуляцией; цели касания не меньше 44×44 px.",
+        "Safe-area проверяется подменой CSS-переменных inset в тесте; реальный вырез — отдельный ручной прогон на устройстве."
+      ],
+      "tests": ["Три проекта Playwright зелёные", "Скриншоты приложены к задаче", "Ручной прогон на устройстве зафиксирован в задаче"]
+    },
+    {
+      "id": "HR-113",
+      "title": "Экраны регистрации и входа, провайдер сессии",
+      "milestone": "M1 — Solo Walk",
+      "type": "feat",
+      "area": "web",
+      "priority": "P0",
+      "owner": "ui-ux",
+      "estimateDays": 1.5,
+      "dependsOn": ["HR-108", "HR-008"],
+      "acceptance": [
+        "Экраны регистрации и входа с валидацией и понятными ошибками; после входа — /worlds.",
+        "Провайдер сессии: восстановление при reload, refresh через AuthPort, logout очищает состояние и редиректит.",
+        "Истёкший токен даёт 401 и корректный редирект без потери черновиков UI."
+      ],
+      "tests": ["E2E: регистрация → reload → сессия жива", "E2E: logout → защищённый роут недоступен"]
+    },
+    {
+      "id": "HR-114",
+      "title": "Экран миров и продолжение последнего мира",
+      "milestone": "M1 — Solo Walk",
+      "type": "feat",
+      "area": "web",
+      "priority": "P0",
+      "owner": "ui-ux",
+      "estimateDays": 0.5,
+      "dependsOn": ["HR-109", "HR-113"],
+      "acceptance": [
+        "Экран /worlds показывает миры, время последнего входа и кнопку «Продолжить».",
+        "Пустое состояние предлагает создать мир; создание ведёт в /world/:id.",
+        "Продолжение восстанавливает позицию и ревизию без клиентского кеша."
+      ],
+      "tests": ["E2E: создать мир → уйти → вернуться → позиция та же"]
+    },
+
+    {
+      "id": "HR-201",
+      "title": "Спецификация событий v1 и таблицы для small-мира",
+      "milestone": "M2 — Events & Dungeons",
+      "type": "decision",
+      "area": "domain",
+      "priority": "P0",
+      "owner": "game-designer",
+      "estimateDays": 1,
+      "dependsOn": ["HR-101"],
+      "acceptance": [
+        "Для MVP — 4 типа: treasure, chest, dungeon_entrance, battle: веса, условия появления, одноразовость, награды. cave, random encounter, quest явно отложены и не входят в таблицы MVP.",
+        "Явно указано, что размещение детерминировано от seed и не хранится в БД; хранится только состояние разрешения.",
+        "Таблицы описаны как данные scenario-пака с границами значений."
+      ],
+      "tests": ["Сумма весов = 1 для каждой таблицы", "Все идентификаторы событий существуют в схеме контента"]
+    },
+    {
+      "id": "HR-202",
+      "title": "Детерминированное размещение событий и раскрытие при исследовании",
+      "milestone": "M2 — Events & Dungeons",
+      "type": "feat",
+      "area": "domain",
+      "priority": "P0",
+      "owner": "gameplay-engineer",
+      "estimateDays": 1.5,
+      "dependsOn": ["HR-201", "HR-101", "HR-207"],
+      "acceptance": [
+        "Размещение вычисляется только на сервере из seed и координат; клиент не получает seed и никогда не вычисляет размещение. Серверный golden-вектор фиксирует результат.",
+        "Событие раскрывается только при попадании клетки в visible; до этого о нём нет данных в ответах.",
+        "Разрешённое событие помечается в world_events и больше не предлагается повторно, если одноразовое."
+      ],
+      "tests": ["Сервер и домен дают одинаковый placement", "Скрытое событие отсутствует в снапшоте", "Повторное посещение не дублирует награду"]
+    },
+    {
+      "id": "HR-203",
+      "title": "API разрешения события и выдача наград",
+      "milestone": "M2 — Events & Dungeons",
+      "type": "feat",
+      "area": "api",
+      "priority": "P0",
+      "owner": "backend-multiplayer",
+      "estimateDays": 1,
+      "dependsOn": ["HR-202", "HR-104"],
+      "acceptance": [
+        "POST /events/:id/resolve с телом по типу события, expectedRevision и commandId.",
+        "Награды (золото, предметы, XP-заготовка) пишутся транзакционно вместе с отметкой разрешения.",
+        "Повторная попытка после таймаута не дублирует награду.",
+        "Контракт события расширяет game-contracts аддитивно, с minor-bump protocolVersion; несовместимый клиент получает явную ошибку версии."
+      ],
+      "tests": ["Повтор commandId → тот же результат без второй награды", "Чужое событие — 403", "Разрешение скрытого события — 422"]
+    },
+    {
+      "id": "HR-204",
+      "title": "Генератор подземелья v1: комнаты, монстры, босс, сундуки, портал",
+      "milestone": "M2 — Events & Dungeons",
+      "type": "feat",
+      "area": "domain",
+      "priority": "P0",
+      "owner": "gameplay-engineer",
+      "estimateDays": 1.5,
+      "dependsOn": ["HR-005", "HR-004"],
+      "acceptance": [
+        "Граф комнат детерминирован от (worldSeed, dungeonId, worldgenVersion); все комнаты достижимы от входа.",
+        "Есть минимум один босс, 2–4 сундука и портал возврата; позиции валидны и не пересекаются.",
+        "Схема подземелья сериализуется в контракт, проверяется Zod и расширяет game-contracts аддитивно (minor-bump)."
+      ],
+      "tests": ["Property-тест связности на 1000 seed", "Портал достижим", "Повторная генерация идентична"]
+    },
+    {
+      "id": "HR-205",
+      "title": "Жизненный цикл подземелья: вход, выход, состояние, лимит инстансов",
+      "milestone": "M2 — Events & Dungeons",
+      "type": "feat",
+      "area": "api",
+      "priority": "P0",
+      "owner": "backend-multiplayer",
+      "estimateDays": 1.5,
+      "dependsOn": ["HR-204", "HR-103"],
+      "acceptance": [
+        "POST /dungeons/enter и /dungeons/exit; активен один инстанс на игрока, повторный вход возвращает текущий.",
+        "Состояние комнат и сундуков сохраняется; выход возвращает в клетку входа и не тратит ход.",
+        "Попытка выйти без активного инстанса — 409 с машинным кодом."
+      ],
+      "tests": ["Enter → exit → позиция входа", "Повторный enter идемпотентен", "Состояние сундука сохраняется после выхода"]
+    },
+    {
+      "id": "HR-206",
+      "title": "Сцена подземелья в рендерере, переходы и миникарта",
+      "milestone": "M2 — Events & Dungeons",
+      "type": "feat",
+      "area": "renderer",
+      "priority": "P0",
+      "owner": "ui-ux",
+      "estimateDays": 1.5,
+      "dependsOn": ["HR-205", "HR-105"],
+      "acceptance": [
+        "Отдельная сцена/режим подземелья: комнаты, переходы, маркеры сундуков и портала.",
+        "Переход между сценами без перезагрузки, с сохранением камеры и HUD.",
+        "Миникарта подземелья отражает исследованные комнаты."
+      ],
+      "tests": ["E2E: вход в подземелье меняет сцену", "Визуальный smoke комнаты"]
+    },
+    {
+      "id": "HR-207",
+      "title": "Scenario Pack v1: схема, валидатор, allowlist, fail-closed",
+      "milestone": "M2 — Events & Dungeons",
+      "type": "feat",
+      "area": "content",
+      "priority": "P0",
+      "owner": "art-pipeline",
+      "estimateDays": 1,
+      "dependsOn": ["HR-004", "HR-012", "HR-201"],
+      "acceptance": [
+        "Zod-схема с schemaVersion, engineRange, биомами, таблицами событий, шаблонами подземелий, сложностью, наградами и параметрами правил (радиус обзора, стоимость террейна, границы сложности).",
+        "Реестр разрешённых параметров с жёсткими границами; параметр вне реестра или вне границ отклоняется при старте.",
+        "Загрузчик fail-closed: битый пак не запускает сервер; размер и относительные пути ассетов проверяются."
+      ],
+      "tests": ["Валидный пак грузится", "Пак с неизвестным параметром отклонён", "Пак с path traversal отклонён"]
+    },
+    {
+      "id": "HR-208",
+      "title": "Инвентарь: API выдачи и наград",
+      "milestone": "M2 — Events & Dungeons",
+      "type": "feat",
+      "area": "api",
+      "priority": "P0",
+      "owner": "backend-multiplayer",
+      "estimateDays": 1,
+      "dependsOn": ["HR-203", "HR-006"],
+      "acceptance": [
+        "Таблица inventory_items с типом, количеством, редкостью; выдача из сундука и события.",
+        "GET /inventory возвращает предметы; лимиты стека и количества проверяются на сервере.",
+        "Выдача идемпотентна по commandId и не дублируется при ретрае."
+      ],
+      "tests": ["Сундук выдаёт предмет ровно один раз", "Переполнение инвентаря обрабатывается явной ошибкой"]
+    },
+    {
+      "id": "HR-115",
+      "title": "Панель инвентаря и обновление после награды",
+      "milestone": "M2 — Events & Dungeons",
+      "type": "feat",
+      "area": "ui",
+      "priority": "P1",
+      "owner": "ui-ux",
+      "estimateDays": 0.5,
+      "dependsOn": ["HR-208", "HR-107"],
+      "acceptance": [
+        "Панель инвентаря показывает предметы, количество, редкость и золото.",
+        "После награды панель обновляется из снапшота, без локального досчёта.",
+        "Панель доступна с клавиатуры и не перекрывает карту на 390 px."
+      ],
+      "tests": ["E2E: сундук → предмет в панели", "Скриншот на 390 px"]
+    },
+    {
+      "id": "HR-209",
+      "title": "Модальные окна событий и диалогов, focus trap, mobile bottom sheet",
+      "milestone": "M2 — Events & Dungeons",
+      "type": "feat",
+      "area": "ui",
+      "priority": "P1",
+      "owner": "ui-ux",
+      "estimateDays": 1,
+      "dependsOn": ["HR-107", "HR-108"],
+      "acceptance": [
+        "Единый компонент модального окна: заголовок, текст из локалей, варианты действий, блокировка фона.",
+        "Focus trap, Escape, возврат фокуса; на мобильном — bottom sheet с учётом safe-area.",
+        "Состояние загрузки и ошибки разрешения события отображаются без потери контекста."
+      ],
+      "tests": ["Клавиатурный проход по действиям", "Скриншот на 390 px"]
+    },
+    {
+      "id": "HR-210",
+      "title": "E2E полного цикла: движение → событие → подземелье → сундук → возврат → reload",
+      "milestone": "M2 — Events & Dungeons",
+      "type": "test",
+      "area": "qa",
+      "priority": "P0",
+      "owner": "qa-security",
+      "estimateDays": 1,
+      "dependsOn": ["HR-203", "HR-205", "HR-206", "HR-208"],
+      "acceptance": [
+        "Один сценарий проходит весь цикл на фиксированном seed через тестовый мост.",
+        "После reload состояние совпадает: позиция, инвентарь, разрешённые события, активный инстанс.",
+        "Тест стабилен: 10 последовательных прогонов без флаков."
+      ],
+      "tests": ["Сценарий в CI", "Скриншоты ключевых шагов"]
+    },
+
+    {
+      "id": "HR-301",
+      "title": "Боевая спецификация v1: инициатива, способности, урон, статусы, отступление, награды",
+      "milestone": "M3 — Combat",
+      "type": "decision",
+      "area": "domain",
+      "priority": "P0",
+      "owner": "game-designer",
+      "estimateDays": 1,
+      "dependsOn": ["HR-201"],
+      "acceptance": [
+        "Формулы урона и инициативы без float-неоднозначностей; таблица способностей с кулдаунами и целями.",
+        "Порядок тиков статусов зафиксирован: начало хода → действие → конец раунда.",
+        "Правила отступления, поражения и респавна; таблица наград и кривая XP.",
+        "Выдача наград за victory — идемпотентный шаг по combatId, состояние остаётся victory; defeat ведёт к респавну по правилу HR-306."
+      ],
+      "tests": ["Ревью: каждое состояние боя имеет вход и выход", "Суммы вероятностей и модификаторов сходятся"]
+    },
+    {
+      "id": "HR-302",
+      "title": "Combat state machine в домене на чистых функциях",
+      "milestone": "M3 — Combat",
+      "type": "feat",
+      "area": "domain",
+      "priority": "P0",
+      "owner": "gameplay-engineer",
+      "estimateDays": 2,
+      "dependsOn": ["HR-301", "HR-005"],
+      "acceptance": [
+        "Состояния created, round_started, actor_turn, action_resolved, round_end, victory, defeat, retreat; victory/defeat/retreat терминальны, переходы только через валидные действия.",
+        "Выдача наград — отдельный идемпотентный шаг после victory; терминальное состояние не меняется, defeat и victory остаются различимыми для HR-306 и HR-308.",
+        "Состояние — иммутабельные данные; применение действия возвращает новое состояние и записи лога.",
+        "Повторное применение того же списка действий даёт идентичное состояние."
+      ],
+      "tests": ["Replay-тест на 100 сценариев", "Невалидные переходы отклоняются", "Победа и поражение терминальны"]
+    },
+    {
+      "id": "HR-303",
+      "title": "Боевые RNG-потоки и канонический лог боя",
+      "milestone": "M3 — Combat",
+      "type": "feat",
+      "area": "domain",
+      "priority": "P0",
+      "owner": "gameplay-engineer",
+      "estimateDays": 1,
+      "dependsOn": ["HR-302"],
+      "acceptance": [
+        "Боевой поток PRNG отделён от worldgen/events/loot; seed зависит от combatId.",
+        "Лог: типизированные записи с раундом, актором, действием, результатом, изменением HP.",
+        "Лог воспроизводит бой без доступа к БД."
+      ],
+      "tests": ["Golden-лог для скриптованного боя", "Изменение worldgen-потока не меняет боевой лог"]
+    },
+    {
+      "id": "HR-304",
+      "title": "Боевая сессия на сервере: создание, действие, снапшот, reconnect, TTL",
+      "milestone": "M3 — Combat",
+      "type": "feat",
+      "area": "api",
+      "priority": "P0",
+      "owner": "backend-multiplayer",
+      "estimateDays": 1.5,
+      "dependsOn": ["HR-302", "HR-006", "HR-104"],
+      "acceptance": [
+        "POST /combat/:id/action с expectedRevision и commandId; конкурентное действие отклоняется 409.",
+        "Снапшот боя переживает reconnect; сессия имеет TTL и корректно закрывается по завершении.",
+        "Сервер не доверяет клиентским значениям урона, инициативы и целей.",
+        "Завершение боя и выдача наград — одна транзакция; unique(combat_id) в reward_grants исключает повтор. Контракт боя расширяется аддитивно с minor-bump protocolVersion."
+      ],
+      "tests": ["Параллельные действия — одно применяется", "Reconnect восстанавливает ход", "Истёкшая сессия — 410/409"]
+    },
+    {
+      "id": "HR-305",
+      "title": "Боевой UI: порядок ходов, способности, цели, лог, мобильный layout",
+      "milestone": "M3 — Combat",
+      "type": "feat",
+      "area": "ui",
+      "priority": "P0",
+      "owner": "ui-ux",
+      "estimateDays": 2,
+      "dependsOn": ["HR-304", "HR-105"],
+      "acceptance": [
+        "Экран боя: полоса инициативы, HP/статусы, панель способностей, выбор цели, лог.",
+        "Действия блокируются вне хода игрока; ошибки сервера показываются без рассинхронизации.",
+        "На 390 px панель способностей помещается без горизонтального скролла, aria-live для лога."
+      ],
+      "tests": ["E2E: ход → способность → урон в логе", "Скриншоты 390/1440"]
+    },
+    {
+      "id": "HR-306",
+      "title": "Награды и прогрессия: XP, уровни, золото, предметы, поражение и респавн",
+      "milestone": "M3 — Combat",
+      "type": "feat",
+      "area": "api",
+      "priority": "P0",
+      "owner": "backend-multiplayer",
+      "estimateDays": 1.5,
+      "dependsOn": ["HR-304", "HR-208"],
+      "acceptance": [
+        "Победа начисляет XP, золото и предметы транзакционно; уровень и атрибуты пересчитываются по кривой.",
+        "Повторная выдача награды за тот же combatId невозможна благодаря reward_grants и command_log.",
+        "Поражение применяет правило респавна и не теряет прогресс необратимо."
+      ],
+      "tests": ["Повторный запрос награды не дублирует", "Порог уровня срабатывает ровно один раз", "Поражение переводит в корректное состояние"]
+    },
+    {
+      "id": "HR-307",
+      "title": "Экран персонажа: атрибуты, экипировка (минимум)",
+      "milestone": "M3 — Combat",
+      "type": "feat",
+      "area": "ui",
+      "priority": "P1",
+      "owner": "ui-ux",
+      "estimateDays": 1,
+      "dependsOn": ["HR-306", "HR-108"],
+      "acceptance": [
+        "Экран показывает уровень, XP, HP, атрибуты, золото, экипировку и инвентарь.",
+        "Экипировка предмета меняет атрибуты через серверную команду, а не локально.",
+        "Экран читаем на мобильном и доступен с клавиатуры."
+      ],
+      "tests": ["E2E: экипировка меняет атрибут после reload", "Скриншот 390 px"]
+    },
+    {
+      "id": "HR-308",
+      "title": "Матрица боя: победа, поражение, отступление, невалидные действия, replay",
+      "milestone": "M3 — Combat",
+      "type": "test",
+      "area": "qa",
+      "priority": "P0",
+      "owner": "qa-security",
+      "estimateDays": 1,
+      "dependsOn": ["HR-304", "HR-303"],
+      "acceptance": [
+        "Покрыты все терминальные состояния и отступление; невалидные действия не меняют состояние.",
+        "Replay по логу даёт идентичный финальный снапшот.",
+        "Тесты не используют случайные seed вне фиксированного набора."
+      ],
+      "tests": ["Матрица в CI", "Проверка покрытия состояний state machine"]
+    },
+    {
+      "id": "HR-309",
+      "title": "Баланс-прогон: 5 тиров против типового игрока",
+      "milestone": "M3 — Combat",
+      "type": "decision",
+      "area": "domain",
+      "priority": "P1",
+      "owner": "game-designer",
+      "estimateDays": 1,
+      "dependsOn": ["HR-302", "HR-306"],
+      "acceptance": [
+        "Headless-симулятор прогоняет 5 тиров по 100 боёв и выдаёт win-rate, среднее число раундов, расход ресурсов.",
+        "Целевые диапазоны: win-rate 55–75% на ровном тире, бой 3–8 раундов.",
+        "Числа обновлены в scenario-паке с обоснованием."
+      ],
+      "tests": ["Отчёт симулятора приложен", "Регресс-порог win-rate в CI"]
+    },
+
+    {
+      "id": "HR-401",
+      "title": "Прогон приёмки MVP по чек-листу с доказательствами",
+      "milestone": "M4 — Hardening & RC",
+      "type": "test",
+      "area": "qa",
+      "priority": "P0",
+      "owner": "qa-security",
+      "estimateDays": 1,
+      "dependsOn": ["HR-210", "HR-308", "HR-112"],
+      "acceptance": [
+        "Все 8 критериев mvp_acceptance проверены вручную и автоматически, каждому сопоставлено доказательство (тест, скриншот, лог).",
+        "Повторно прогнан HR-110 на полном наборе маршрутов M2/M3; критерий 4 подтверждён на финальной сборке, а не только в M1.",
+        "Найденные дефекты заведены как issues с приоритетом, блокирующие — исправлены.",
+        "Итоговый отчёт docs/qa/mvp-acceptance.md."
+      ],
+      "tests": ["Чек-лист заполнен", "Ссылки на тесты работают"]
+    },
+    {
+      "id": "HR-402",
+      "title": "Security review: authz-матрица, лимиты, fuzz, аудит скрытых данных",
+      "milestone": "M4 — Hardening & RC",
+      "type": "test",
+      "area": "qa",
+      "priority": "P0",
+      "owner": "qa-security",
+      "estimateDays": 1.5,
+      "dependsOn": ["HR-110", "HR-207"],
+      "acceptance": [
+        "Матрица «роль × эндпоинт» без дыр; проверены IDOR на мирах, персонажах, инстансах и боях.",
+        "Rate limit и лимиты размера тела включены и протестированы.",
+        "Аудит зависимостей и секретов; отчёт с остаточными рисками."
+      ],
+      "tests": ["Автотест IDOR по всем ресурсам", "Отчёт приложен"]
+    },
+    {
+      "id": "HR-403",
+      "title": "A11y-аудит: клавиатура, скринридер, контраст, reduced motion",
+      "milestone": "M4 — Hardening & RC",
+      "type": "test",
+      "area": "qa",
+      "priority": "P1",
+      "owner": "qa-security",
+      "estimateDays": 1,
+      "dependsOn": ["HR-112", "HR-305"],
+      "acceptance": [
+        "Полный проход ключевых сценариев только с клавиатуры.",
+        "Контраст текста и состояний тумана соответствует WCAG AA; reduced motion отключает анимации.",
+        "Лог боя и модальные окна корректно озвучиваются."
+      ],
+      "tests": ["Ручной проход + axe-скан", "Список исправлений закрыт"]
+    },
+    {
+      "id": "HR-404",
+      "title": "Staging-окружение, миграции на деплое, бэкапы",
+      "milestone": "M4 — Hardening & RC",
+      "type": "chore",
+      "area": "devops",
+      "priority": "P0",
+      "owner": "devops-release",
+      "estimateDays": 1.5,
+      "dependsOn": ["HR-006", "HR-009"],
+      "acceptance": [
+        "Docker-образы api и web, compose для staging, деплой по тегу с прогоном миграций.",
+        "Проект Supabase настроен на асимметричные JWT signing keys; redirect URLs и CORS заданы для staging-домена.",
+        "Политика бэкапов с RPO/RTO, проверка восстановления на копии.",
+        "Секреты вне репозитория; документированы переменные окружения."
+      ],
+      "tests": ["Деплой staging из тега", "Restore из бэкапа на чистой БД"]
+    },
+    {
+      "id": "HR-405",
+      "title": "Перф-бюджеты: payload, 60fps, p95, память",
+      "milestone": "M4 — Hardening & RC",
+      "type": "test",
+      "area": "qa",
+      "priority": "P1",
+      "owner": "qa-security",
+      "estimateDays": 1,
+      "dependsOn": ["HR-105", "HR-210"],
+      "acceptance": [
+        "Чанк карты small ≤ 64 КБ gzip и p95 API < 250 мс — жёсткие пороги, ломающие CI при превышении.",
+        "Первый интерактив < 3 с на throttle 4G; панорамирование 60 fps на среднем мобильном профиле — рекомендательный порог с отчётом.",
+        "Измерения зафиксированы в docs/qa/performance.md с методикой."
+      ],
+      "tests": ["Скрипт замера в CI: payload и p95 — жёсткий порог, fps — отчёт", "Отчёт приложен"]
+    },
+    {
+      "id": "HR-406",
+      "title": "Документация игрока, онбординг разработчика, release checklist",
+      "milestone": "M4 — Hardening & RC",
+      "type": "docs",
+      "area": "docs",
+      "priority": "P1",
+      "owner": "game-director",
+      "estimateDays": 1,
+      "dependsOn": ["HR-401"],
+      "acceptance": [
+        "docs/player/how-to-play.md: цель, управление, туман, события, бой, сохранение.",
+        "docs/onboarding.md: как поднять проект, где что лежит, как добавить событие.",
+        "docs/runbooks/release.md: чеклист релиза и откат."
+      ],
+      "tests": ["Ревью: новый участник проходит онбординг"]
+    },
+    {
+      "id": "HR-407",
+      "title": "Релиз v0.1.0: версии, changelog, тег, демо-сценарий",
+      "milestone": "M4 — Hardening & RC",
+      "type": "chore",
+      "area": "devops",
+      "priority": "P0",
+      "owner": "devops-release",
+      "estimateDays": 0.5,
+      "dependsOn": ["HR-401", "HR-402", "HR-403", "HR-404", "HR-405", "HR-406"],
+      "acceptance": [
+        "Версии пакетов и protocolVersion согласованы; CHANGELOG заполнен.",
+        "Тег v0.1.0 и артефакты сборки; демо-сценарий на 5 минут.",
+        "Известные ограничения перечислены в релизных заметках."
+      ],
+      "tests": ["Тег собирается из чистого клона", "Демо проходит по сценарию"]
+    },
+
+    {
+      "id": "HR-501",
+      "title": "Theme Pack: схема, валидатор, пайплайн ассетов",
+      "milestone": "M5 — Content Packs",
+      "type": "feat",
+      "area": "content",
+      "priority": "P1",
+      "owner": "art-pipeline",
+      "estimateDays": 1.5,
+      "dependsOn": ["HR-207"],
+      "acceptance": [
+        "Схема: токены UI, спрайт-манифест, шрифты, звуки, локали; strict-режим.",
+        "Схема не содержит полей, влияющих на механику; нарушение отклоняется валидатором.",
+        "Ассеты: только относительные пути, sha256, лимит размера, проверка при загрузке."
+      ],
+      "tests": ["Валидная тема грузится", "Тема с полем damage отклоняется", "Подмена ассета по хешу ловится"]
+    },
+    {
+      "id": "HR-502",
+      "title": "CLI паков: validate, lint, hash, bundle",
+      "milestone": "M5 — Content Packs",
+      "type": "feat",
+      "area": "content",
+      "priority": "P1",
+      "owner": "art-pipeline",
+      "estimateDays": 1,
+      "dependsOn": ["HR-207", "HR-501"],
+      "acceptance": [
+        "Команда валидирует пак против схемы и allowlist-реестра, печатает понятные ошибки с путём до поля.",
+        "Считает sha256 ассетов и манифеста, собирает bundle для публикации.",
+        "Валидатор используется и в CI контента, и в серверном загрузчике — одна реализация."
+      ],
+      "tests": ["Битый пак даёт ненулевой код возврата", "Хеши совпадают при повторной сборке"]
+    },
+    {
+      "id": "HR-503",
+      "title": "Тест инвариантности: смена темы не меняет механику",
+      "milestone": "M5 — Content Packs",
+      "type": "test",
+      "area": "qa",
+      "priority": "P0",
+      "owner": "qa-security",
+      "estimateDays": 1,
+      "dependsOn": ["HR-501", "HR-502"],
+      "acceptance": [
+        "Один и тот же сценарий (seed, команды) прогоняется под двумя темами.",
+        "Хеш доменного снапшота совпадает до и после смены темы.",
+        "Тест падает, если тема начинает влиять на числа механики."
+      ],
+      "tests": ["Golden-хеш совпадает", "Мутация темы ломает тест"]
+    },
+    {
+      "id": "HR-504",
+      "title": "Вторая тема и второй сценарий как доказательство расширяемости",
+      "milestone": "M5 — Content Packs",
+      "type": "feat",
+      "area": "content",
+      "priority": "P1",
+      "owner": "art-pipeline",
+      "estimateDays": 1.5,
+      "dependsOn": ["HR-501", "HR-502"],
+      "acceptance": [
+        "Тема B с другим визуальным стилем и локалями, но теми же механиками.",
+        "Сценарий B с другим набором событий и сложностью в пределах allowlist.",
+        "Переключение паков не требует изменения кода приложения."
+      ],
+      "tests": ["Сборка с обеими темами", "E2E проходит под темой B"]
+    },
+    {
+      "id": "HR-505",
+      "title": "Загрузка паков из реестра с хешами и проверкой совместимости",
+      "milestone": "M5 — Content Packs",
+      "type": "feat",
+      "area": "content",
+      "priority": "P2",
+      "owner": "art-pipeline",
+      "estimateDays": 1,
+      "dependsOn": ["HR-504"],
+      "acceptance": [
+        "Реестр паков с id, версией, хешем и совместимым диапазоном движка.",
+        "Несовместимый пак не загружается и даёт понятную ошибку в UI и логах.",
+        "Сервер валидирует пак до открытия мира; клиент не может подсунуть свой пак."
+      ],
+      "tests": ["Несовместимая версия отклонена", "Подмена хеша отклонена"]
+    }
+  ]
+}

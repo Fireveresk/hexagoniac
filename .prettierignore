@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+pnpm-lock.yaml
+pnpm-workspace.yaml
+.corepack/
+.tools/
+.pnpm-store/
+.playwright-browsers/
+.tmp/
+.data/
+docs/

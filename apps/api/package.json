@@ -1,0 +1,27 @@
+{
+  "name": "@hexrealms/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/server.js",
+  "scripts": {
+    "build": "tsc -b",
+    "start": "node dist/server.js"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.3.0",
+    "@hexrealms/game-contracts": "workspace:*",
+    "@hexrealms/game-content": "workspace:*",
+    "@hexrealms/game-db": "workspace:*",
+    "@hexrealms/game-domain": "workspace:*",
+    "drizzle-orm": "^0.45.0",
+    "fastify": "^5.0.0",
+    "jose": "^6.0.0",
+    "pg": "^8.0.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@hexrealms/config": "workspace:*",
+    "@types/pg": "^8.0.0"
+  }
+}

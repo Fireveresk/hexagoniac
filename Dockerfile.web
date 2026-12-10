@@ -1,0 +1,27 @@
+# syntax=docker/dockerfile:1
+FROM node:24-alpine AS build
+RUN corepack enable
+WORKDIR /app
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json tsconfig.json ./
+COPY apps/web/package.json apps/web/package.json
+COPY packages/config/package.json packages/config/package.json
+COPY packages/game-contracts/package.json packages/game-contracts/package.json
+COPY packages/game-content/package.json packages/game-content/package.json
+COPY packages/game-domain/package.json packages/game-domain/package.json
+COPY packages/game-renderer/package.json packages/game-renderer/package.json
+
+RUN pnpm install --frozen-lockfile --ignore-scripts
+
+COPY . .
+RUN pnpm --filter @hexrealms/game-contracts run build \
+ && pnpm --filter @hexrealms/game-content run build \
+ && pnpm --filter @hexrealms/game-domain run build \
+ && pnpm --filter @hexrealms/game-renderer run build
+RUN VITE_API_URL=/api pnpm --filter @hexrealms/web run build
+
+FROM nginx:1.27-alpine
+COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/apps/web/dist /usr/share/nginx/html
+EXPOSE 80
+HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD wget -qO- http://127.0.0.1/ >/dev/null || exit 1

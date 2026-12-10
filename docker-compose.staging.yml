@@ -1,0 +1,49 @@
+# Staging: Supabase Postgres/Auth + API + web.
+# Запуск: docker compose --env-file .env.staging -f docker-compose.staging.yml up -d --build
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    image: hexrealms-api:staging
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: '3000'
+      AUTH_MODE: supabase
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL обязателен}
+      SUPABASE_URL: ${SUPABASE_URL:?SUPABASE_URL обязателен}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:?SUPABASE_ANON_KEY обязателен}
+      THEME_DIR: /app/content/themes/default
+      SCENARIO_DIR: /app/content/scenarios/default
+      PACK_REGISTRY: /app/content/registry.json
+      RATE_LIMIT_MAX: '300'
+      BODY_LIMIT_BYTES: '262144'
+      COMBAT_TTL_MINUTES: '60'
+      LOG_LEVEL: info
+    expose:
+      - '3000'
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/health']
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    image: hexrealms-web:staging
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - '${WEB_PORT:-8080}:80'
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1/']
+      interval: 30s
+      timeout: 5s
+      retries: 5

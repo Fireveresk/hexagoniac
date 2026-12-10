@@ -1,0 +1,204 @@
+import type { CombatSnapshot } from '@hexrealms/game-contracts';
+import { useState } from 'react';
+
+import { t } from '../i18n/translator';
+
+interface CombatViewProps {
+  readonly combat: CombatSnapshot;
+  readonly busy: boolean;
+  readonly error: string | null;
+  readonly onAttack: (targetId: string) => void;
+  readonly onDefend: () => void;
+  readonly onRetreat: () => void;
+  readonly onFinish: () => void;
+}
+
+const TERMINAL = new Set(['victory', 'defeat', 'retreat']);
+
+function hpPercent(hp: number, maxHp: number): number {
+  if (maxHp <= 0) return 0;
+  return Math.max(0, Math.min(100, Math.round((hp / maxHp) * 100)));
+}
+
+export function CombatView({
+  combat,
+  busy,
+  error,
+  onAttack,
+  onDefend,
+  onRetreat,
+  onFinish,
+}: CombatViewProps) {
+  const enemies = combat.combatants.filter((item) => item.side === 'enemy' && item.hp > 0);
+  const [targetId, setTargetId] = useState<string | null>(null);
+  const selectedTarget = enemies.some((item) => item.id === targetId)
+    ? targetId
+    : (enemies[0]?.id ?? null);
+  const terminal = TERMINAL.has(combat.status);
+  const yourTurn = combat.status === 'actor_turn' && !busy;
+
+  const ordered = combat.initiative
+    .map((id) => combat.combatants.find((item) => item.id === id))
+    .filter((item): item is CombatSnapshot['combatants'][number] => Boolean(item));
+
+  const nameOf = (id: string) => combat.combatants.find((item) => item.id === id)?.name ?? id;
+
+  return (
+    <main className="fixed inset-0 overflow-y-auto bg-[var(--hr-bg)] px-4 py-4">
+      <header className="mx-auto flex max-w-3xl flex-wrap items-center gap-3">
+        <h1 className="text-xl font-bold">{t('combat.title')}</h1>
+        <span className="text-sm text-[var(--hr-muted)]">
+          {t('combat.round', { round: combat.round })}
+        </span>
+        <span className="rounded-full border border-[var(--hr-border)] px-2 py-1 text-xs">
+          {yourTurn ? t('combat.yourTurn') : t('combat.waiting')}
+        </span>
+      </header>
+
+      <section aria-label={t('combat.initiative')} className="mx-auto mt-4 max-w-3xl">
+        <div className="flex flex-wrap gap-1 text-xs text-[var(--hr-muted)]">
+          {ordered.map((item) => (
+            <span
+              key={item.id}
+              className={`rounded px-2 py-1 ${
+                item.id === combat.activeCombatantId
+                  ? 'bg-[var(--hr-accent)] text-[#07101f]'
+                  : 'bg-[var(--hr-surface)]'
+              }`}
+            >
+              {item.name}
+            </span>
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto mt-4 grid max-w-3xl gap-3 sm:grid-cols-2">
+        {combat.combatants.map((item) => (
+          <article
+            key={item.id}
+            className={`rounded-xl border p-3 ${
+              item.id === combat.activeCombatantId
+                ? 'border-[var(--hr-accent)]'
+                : 'border-[var(--hr-border)]'
+            } ${item.hp <= 0 ? 'opacity-50' : ''}`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-semibold">{item.name}</h2>
+              <span className="text-xs text-[var(--hr-muted)]">
+                {item.side === 'player' ? t('combat.you') : t('combat.enemy')}
+                {item.guarding ? ' · guard' : ''}
+              </span>
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded bg-[var(--hr-border)]">
+              <div
+                className="h-full bg-[var(--hr-accent)]"
+                style={{ width: `${hpPercent(item.hp, item.maxHp)}%` }}
+              />
+            </div>
+            <p className="mt-1 text-xs text-[var(--hr-muted)]">
+              {t('combat.hp', { hp: item.hp, maxHp: item.maxHp })}
+            </p>
+          </article>
+        ))}
+      </section>
+
+      {!terminal ? (
+        <section className="mx-auto mt-4 max-w-3xl space-y-3">
+          <p className="text-sm">{t('combat.target')}</p>
+          <div className="flex flex-wrap gap-2">
+            {enemies.length === 0 ? (
+              <span className="text-sm text-[var(--hr-muted)]">{t('combat.noTarget')}</span>
+            ) : (
+              enemies.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={selectedTarget === item.id}
+                  onClick={() => setTargetId(item.id)}
+                  className={`rounded-lg border px-3 py-2 text-sm ${
+                    selectedTarget === item.id
+                      ? 'border-[var(--hr-accent)] bg-[var(--hr-surface)]'
+                      : 'border-[var(--hr-border)]'
+                  }`}
+                >
+                  {item.name} ({item.hp}/{item.maxHp})
+                </button>
+              ))
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={!yourTurn || !selectedTarget}
+              onClick={() => selectedTarget && onAttack(selectedTarget)}
+              className="rounded-lg bg-[var(--hr-accent)] px-4 py-2 text-sm font-semibold text-[#07101f] disabled:opacity-50"
+            >
+              {t('combat.attack')}
+            </button>
+            <button
+              type="button"
+              disabled={!yourTurn}
+              onClick={onDefend}
+              className="rounded-lg border border-[var(--hr-border)] px-4 py-2 text-sm disabled:opacity-50"
+            >
+              {t('combat.defend')}
+            </button>
+            <button
+              type="button"
+              disabled={!yourTurn}
+              onClick={onRetreat}
+              className="rounded-lg border border-[var(--hr-border)] px-4 py-2 text-sm disabled:opacity-50"
+            >
+              {t('combat.retreat')}
+            </button>
+          </div>
+        </section>
+      ) : (
+        <section className="mx-auto mt-6 max-w-3xl rounded-2xl border border-[var(--hr-border)] bg-[var(--hr-surface)] p-4">
+          <h2 className="text-lg font-semibold">
+            {combat.status === 'victory'
+              ? t('combat.victory')
+              : combat.status === 'defeat'
+                ? t('combat.defeat')
+                : t('combat.retreatResult')}
+          </h2>
+          {combat.rewards ? (
+            <p className="mt-1 text-sm">
+              {t('combat.reward', { xp: combat.rewards.xp, gold: combat.rewards.gold })}
+            </p>
+          ) : null}
+          <button
+            type="button"
+            onClick={onFinish}
+            className="mt-3 rounded-lg bg-[var(--hr-accent)] px-4 py-2 text-sm font-semibold text-[#07101f]"
+          >
+            {t('combat.continue')}
+          </button>
+        </section>
+      )}
+
+      {error ? (
+        <p role="alert" className="mx-auto mt-4 max-w-3xl text-sm text-[var(--hr-danger)]">
+          {error}
+        </p>
+      ) : null}
+
+      <section aria-label={t('combat.log')} className="mx-auto mt-6 max-w-3xl">
+        <h2 className="text-sm font-semibold text-[var(--hr-muted)]">{t('combat.log')}</h2>
+        <ol aria-live="polite" className="mt-2 max-h-48 space-y-1 overflow-y-auto text-sm">
+          {combat.log.slice(-12).map((entry, index) => (
+            <li key={`${entry.round}-${entry.actorId}-${index}`}>
+              {t('combat.logLine', {
+                round: entry.round,
+                actor: nameOf(entry.actorId),
+                action: entry.action,
+                target: entry.targetId ? nameOf(entry.targetId) : '—',
+                damage: entry.damage,
+              })}
+            </li>
+          ))}
+        </ol>
+      </section>
+    </main>
+  );
+}

@@ -1,0 +1,41 @@
+{
+  "id": "ember",
+  "kind": "scenario",
+  "schemaVersion": "1.0.0",
+  "engineRange": ">=0.1.0 <1.0.0",
+  "parameters": {
+    "world": {
+      "radius": 10
+    },
+    "events": {
+      "chancePerMille": 120,
+      "weights": {
+        "treasure": 2,
+        "chest": 4,
+        "dungeon_entrance": 1,
+        "battle": 3
+      }
+    },
+    "dungeon": {
+      "minRooms": 5,
+      "maxRooms": 8,
+      "chestCount": 1
+    },
+    "rewards": {
+      "treasureGoldMin": 15,
+      "treasureGoldMax": 35,
+      "chestGoldMin": 8,
+      "chestGoldMax": 20
+    },
+    "combat": {
+      "tiers": [
+        { "enemyHp": 30, "enemyAttack": 2, "enemyDefense": 2, "enemySpeed": 7 },
+        { "enemyHp": 32, "enemyAttack": 3, "enemyDefense": 3, "enemySpeed": 8 },
+        { "enemyHp": 34, "enemyAttack": 3, "enemyDefense": 4, "enemySpeed": 9 },
+        { "enemyHp": 36, "enemyAttack": 4, "enemyDefense": 5, "enemySpeed": 10 },
+        { "enemyHp": 38, "enemyAttack": 4, "enemyDefense": 6, "enemySpeed": 11 }
+      ]
+    }
+  },
+  "assets": []
+}

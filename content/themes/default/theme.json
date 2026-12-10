@@ -1,0 +1,42 @@
+{
+  "id": "default",
+  "kind": "theme",
+  "schemaVersion": "1.0.0",
+  "engineRange": ">=0.1.0 <1.0.0",
+  "tokens": {
+    "colors": {
+      "bg": "#0b1020",
+      "surface": "#141a2e",
+      "border": "#2a3350",
+      "text": "#e8ecf8",
+      "muted": "#9aa4c0",
+      "accent": "#6ea8fe",
+      "danger": "#ff6b6b"
+    },
+    "typography": {
+      "fontFamily": "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+    },
+    "radii": {
+      "card": "16px",
+      "control": "8px"
+    },
+    "fog": {
+      "unknown": "#05070f",
+      "explored": "#1b2238",
+      "visible": "#2d3a5f"
+    },
+    "terrain": {
+      "plains": "#3f5a3a",
+      "forest": "#2f4a2c",
+      "hills": "#5a523f",
+      "water": "#1d3b5c",
+      "mountain": "#4a4a52"
+    }
+  },
+  "sprites": {
+    "manifest": "sprites/manifest.json"
+  },
+  "fonts": [],
+  "locales": ["ru", "en"],
+  "assets": []
+}
