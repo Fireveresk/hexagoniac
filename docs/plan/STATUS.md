@@ -115,7 +115,7 @@
 | HR-201 таблица событий | ✅ | `docs/design/events.md`, `EVENT_TABLE`: 4 типа, шанс 9%, веса |
 | HR-202 размещение и раскрытие | ✅ | `game-domain/server/events.ts`, интеграция в проекцию тумана; 9 тестов |
 | HR-203 разрешение события | ✅ | `POST /events/:id/resolve`: награды, `world_events`, идемпотентность; 6 тестов |
-| HR-204 генератор подземелья | ✅ | `game-domain/server/dungeons.ts`: дерево 6–9 комнат, босс, 1–2 сундука; 6 тестов |
+| HR-204 генератор подземелья | ✅ | `game-domain/server/dungeons.ts`: дерево 6–9 комнат, босс, 1–2 сундука, переходы/лут/clear; 9 тестов |
 | HR-205 жизненный цикл подземелья | ✅ | enter/exit, один активный инстанс, ре-вход с сохранением; 6 тестов |
 | HR-206 сцена подземелья | ✅ | `DungeonRenderer`, `GET /dungeons/active`, переключение мира/подземелья; E2E |
 | HR-207 scenario pack | ✅ | strict-схема, allowlist-границы, `content/scenarios/default`, fail-closed старт; 4 теста + API-тест |
