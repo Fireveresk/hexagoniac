@@ -507,8 +507,8 @@ export function WorldPage() {
             <button
               type="button"
               onClick={() => void leaveDungeon()}
-              disabled={busy}
-              className="pointer-events-auto rounded-lg border border-[var(--hr-border)] px-2 py-1 text-sm disabled:opacity-60"
+              disabled={busy || (dungeon.currentRoomId !== 0 && !dungeon.completed)}
+              className="pointer-events-auto rounded-lg border border-[var(--hr-border)] px-2 py-1 text-sm disabled:opacity-50"
             >
               {t('dungeon.exit')}
             </button>
@@ -563,6 +563,11 @@ export function WorldPage() {
               kind: t(`dungeon.kind.${dungeonRoom.kind}` as MessageKey),
             })}
           </p>
+          {dungeon.completed ? (
+            <p className="text-sm font-semibold text-[var(--hr-accent)]">
+              {t('dungeon.completed')}
+            </p>
+          ) : null}
           <p className="text-sm">{t('dungeon.monsters', { count: dungeonRoom.monsters })}</p>
           {dungeonRoom.cleared ? (
             <p className="text-sm text-[var(--hr-accent)]">{t('dungeon.cleared')}</p>

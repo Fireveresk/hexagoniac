@@ -12,17 +12,17 @@
 | 5 | События и подземелья | `events.test.ts` (домен + API), `dungeons.test.ts` (генератор + API), E2E |
 | 6 | PvE-бой до победы/поражения, награды один раз | `game-domain/test/combat.test.ts`, `apps/api/test/combat.test.ts`, `reward_grants` unique |
 | 7 | Прогресс переживает refresh | E2E reload в smoke/journey/combat; `combat_sessions` reconnect |
-| 8 | Desktop/tablet/mobile, без горизонтального скролла | `e2e/tests/responsive.spec.ts`, 27 E2E на трёх проектах |
+| 8 | Desktop/tablet/mobile, без горизонтального скролла | `e2e/tests/responsive.spec.ts`, 30 E2E на трёх проектах |
 
 ## Финальные ворота
 
 ```text
 pnpm run typecheck      ✅
-pnpm run test           ✅ 211 тестов
+pnpm run test           ✅ 213 тестов
 pnpm run lint           ✅
 pnpm run format:check   ✅
 pnpm run build          ✅
-pnpm run test:e2e       ✅ 27
+pnpm run test:e2e       ✅ 30
 pnpm run balance        ✅ 56% / 3 раунда
 pnpm run perf           ✅ p95 11.7 мс, gzip 480 Б
 pnpm run pack:validate  ✅ 4 пака + реестр

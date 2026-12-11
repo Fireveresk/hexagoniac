@@ -7,7 +7,7 @@
 - `healing-herb` используется, HP сохраняется после отступления.
 - Бой масштабируется по уровню; базовый бестиарий 12/18/24 HP.
 - Локализация предметов, врагов и действий боя; переключатели RU/EN и темы.
-- 211 unit/integration + 27 E2E.
+- 213 unit/integration + 30 E2E.
 
 ## v0.1.1 — 2026-12-11
 
@@ -17,7 +17,7 @@
 - CI слушает `master`, добавлены typecheck и сборка Docker-образов.
 - Миграции: выделенный PoolClient, разбиение SQL; исправлены транзакции Supabase pooler.
 - Мир: явный id персонажа и отказ от RETURNING у world_players.
-- Backup/restore drill staging; 211 unit + 27 E2E.
+- Backup/restore drill staging; 189 unit + 27 E2E.
 
 ## v0.1.0 — 2026-12-11
 

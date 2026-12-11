@@ -75,6 +75,7 @@
   "dungeon.loot": "Открыть сундук",
   "dungeon.fight": "В бой",
   "dungeon.lootReward": "Сундук: +{gold} золота, {item}",
+  "dungeon.completed": "Подземелье пройдено! Выход открыт.",
   "combat.title": "Бой",
   "combat.round": "Раунд {round}",
   "combat.yourTurn": "Ваш ход",

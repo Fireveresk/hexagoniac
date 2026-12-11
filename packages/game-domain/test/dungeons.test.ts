@@ -90,4 +90,13 @@ describe('dungeon generation', () => {
     expect(cleared.rooms.find((item) => item.id === room.id)?.cleared).toBe(true);
     expect(resetDungeonToEntrance(cleared).currentRoomId).toBe(0);
   });
+
+  it('marks the dungeon completed after the boss is cleared', () => {
+    const state = createDungeonState(definition);
+    const boss = state.rooms.at(-1);
+    if (!boss) throw new Error('нет босса');
+    const cleared = clearDungeonRoom({ ...state, currentRoomId: boss.id }, boss.id);
+    expect(cleared.completed).toBe(true);
+    expect(cleared.rooms.at(-1)?.monsters).toBe(0);
+  });
 });

@@ -17,6 +17,7 @@ export interface DungeonDefinition {
 
 export interface DungeonState extends DungeonDefinition {
   readonly currentRoomId: number;
+  readonly completed: boolean;
 }
 
 export interface DungeonRules {
@@ -95,7 +96,7 @@ export function generateDungeon(
 }
 
 export function createDungeonState(definition: DungeonDefinition): DungeonState {
-  return { rooms: definition.rooms, currentRoomId: 0 };
+  return { rooms: definition.rooms, currentRoomId: 0, completed: false };
 }
 
 export type DungeonErrorReason =
@@ -165,6 +166,7 @@ export function clearDungeonRoom(state: DungeonState, roomId: number): DungeonSt
     rooms: state.rooms.map((item) =>
       item.id === room.id ? { ...item, cleared: true, monsters: 0 } : item,
     ),
+    completed: state.completed || room.kind === 'boss',
   };
 }
 

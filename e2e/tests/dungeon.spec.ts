@@ -65,8 +65,12 @@ test('enters a dungeon, shows the room graph and exits back to the world', async
   await expect(moveButton).toBeVisible();
   await moveButton.click();
   await expect(roomLabel).not.toHaveText(before ?? '');
+  const backToEntrance = page.getByRole('button', { name: /To room 1$|В комнату 1$/ }).first();
+  await expect(backToEntrance).toBeVisible();
+  await backToEntrance.click();
+  await expect(page.getByText(/Room 1 of|Комната 1 из/)).toBeVisible();
   const exitButton = page.getByRole('button', { name: /Leave dungeon|Выйти из подземелья/ });
-  await expect(exitButton).toBeVisible();
+  await expect(exitButton).toBeEnabled();
   await expect(page.locator('canvas')).toHaveCount(1);
 
   await exitButton.click();

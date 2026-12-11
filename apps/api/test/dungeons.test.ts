@@ -253,6 +253,17 @@ describe('dungeon lifecycle', () => {
     const movedData = moved.json().data as DungeonResult;
     expect(movedData.dungeon.currentRoomId).toBe(target);
     expect(movedData.snapshot.revision).toBe(data.snapshot.revision + 1);
+
+    const blockedExit = await app.inject({
+      method: 'POST',
+      url: `/worlds/${world.worldId}/dungeons/exit`,
+      headers: auth(),
+      payload: {
+        commandId: randomUUID(),
+        expectedRevision: movedData.snapshot.revision,
+      },
+    });
+    expect(blockedExit.statusCode).toBe(422);
   });
 
   it('loots a chest room once and adds the item to inventory', async () => {
@@ -362,5 +373,83 @@ describe('dungeon lifecycle', () => {
     if (current.status === 'victory') {
       expect(activeDungeon.rooms.find((item) => item.id === room.id)?.cleared).toBe(true);
     }
+  });
+
+  it('completes the dungeon after the boss and allows exit from the boss room', async () => {
+    const { world, eventId } = await findDungeonWorld();
+    const entered = (await enter(world, eventId)).json().data as DungeonResult;
+    const boss = entered.dungeon.rooms.at(-1);
+    if (!boss) throw new Error('нет босса');
+
+    let snapshot = entered.snapshot;
+    let dungeon = entered.dungeon;
+    for (const roomId of pathTo(dungeon.rooms, 0, boss.id)) {
+      const moved = await move(snapshot, roomId);
+      const data = moved.json().data as DungeonResult;
+      snapshot = data.snapshot;
+      dungeon = data.dungeon;
+    }
+
+    const started = await app.inject({
+      method: 'POST',
+      url: `/worlds/${world.worldId}/dungeons/combat/start`,
+      headers: auth(),
+      payload: {
+        commandId: randomUUID(),
+        expectedRevision: snapshot.revision,
+        roomId: boss.id,
+      },
+    });
+    expect(started.statusCode).toBe(200);
+    let combat = started.json().data.combat as {
+      combatId: string;
+      status: string;
+      revision: number;
+      combatants: Array<{ id: string; side: string; hp: number }>;
+    };
+    for (let turn = 0; turn < 30 && combat.status === 'actor_turn'; turn += 1) {
+      const target = combat.combatants.find((item) => item.side === 'enemy' && item.hp > 0);
+      if (!target) break;
+      const action = await app.inject({
+        method: 'POST',
+        url: `/combat/${combat.combatId}/action`,
+        headers: auth(),
+        payload: {
+          commandId: randomUUID(),
+          expectedRevision: combat.revision,
+          action: { type: 'attack', targetId: target.id },
+        },
+      });
+      expect(action.statusCode).toBe(200);
+      combat = action.json().data.combat as typeof combat;
+    }
+    expect(combat.status).toBe('victory');
+
+    const active = await app.inject({
+      method: 'GET',
+      url: `/worlds/${world.worldId}/dungeons/active`,
+      headers: auth(),
+    });
+    const activeDungeon = active.json().data.dungeon as DungeonResult['dungeon'] & {
+      completed: boolean;
+    };
+    expect(activeDungeon.completed).toBe(true);
+
+    const exited = await app.inject({
+      method: 'POST',
+      url: `/worlds/${world.worldId}/dungeons/exit`,
+      headers: auth(),
+      payload: {
+        commandId: randomUUID(),
+        expectedRevision: (
+          await app.inject({
+            method: 'GET',
+            url: `/worlds/${world.worldId}`,
+            headers: auth(),
+          })
+        ).json().data.revision,
+      },
+    });
+    expect(exited.statusCode).toBe(200);
   });
 });

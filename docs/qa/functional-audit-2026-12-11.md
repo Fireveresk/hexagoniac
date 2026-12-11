@@ -3,7 +3,7 @@
 - Версия: `0.1.1`
 - Окружение: production-local `http://localhost:8081` (Supabase Auth + локальный Postgres)
 - Коммит на момент теста: `4efc28b`
-- Методы: 211 unit/integration, 27 E2E, API exploratory (26 проверок), Playwright UI, скриншоты.
+- Методы: 213 unit/integration, 30 E2E, API exploratory (26 проверок), Playwright UI, скриншоты.
 
 > **Обновление v0.2:** пункты P1 закрыты — см. `docs/qa/v0.2-verification.md`.
 > Подземелье получило переходы/лут/бой, бой масштабируется, `healing-herb`
@@ -80,7 +80,7 @@
 
 ```text
 pnpm run test      204 passed
-pnpm run test:e2e   27 passed
+pnpm run test:e2e   30 passed
 CI master           quality (Node 22/24), migrations, E2E, Docker — success
 ```
 

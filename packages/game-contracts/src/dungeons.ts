@@ -31,6 +31,7 @@ export const DungeonSnapshotSchema = z
     currentRoomId: z.number().int().nonnegative(),
     rooms: z.array(DungeonRoomSchema).min(1).max(16),
     active: z.boolean(),
+    completed: z.boolean(),
   })
   .strict();
 

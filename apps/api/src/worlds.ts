@@ -581,6 +581,7 @@ function toDungeonSnapshot(instance: DungeonInstanceRow): DungeonSnapshot {
     currentRoomId: state.currentRoomId,
     rooms: state.rooms,
     active: instance.active,
+    completed: state.completed ?? false,
   });
 }
 
@@ -1018,6 +1019,14 @@ export async function exitDungeon(
       )
       .for('update');
     if (!active) throw new ApiError('NOT_FOUND', 404, 'Активное подземелье не найдено');
+    const dungeonState = active.state as unknown as DungeonState;
+    if (dungeonState.currentRoomId !== 0 && !(dungeonState.completed ?? false)) {
+      throw new ApiError(
+        'VALIDATION_FAILED',
+        422,
+        'Выйти можно из входа или после победы над боссом',
+      );
+    }
 
     await t
       .update(dungeonInstances)

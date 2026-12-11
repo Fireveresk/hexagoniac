@@ -75,6 +75,7 @@
   "dungeon.loot": "Open chest",
   "dungeon.fight": "Fight",
   "dungeon.lootReward": "Chest: +{gold} gold, {item}",
+  "dungeon.completed": "Dungeon complete! You can leave from here.",
   "combat.title": "Combat",
   "combat.round": "Round {round}",
   "combat.yourTurn": "Your turn",
