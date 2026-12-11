@@ -34,7 +34,7 @@
 | HR-404 staging и бэкапы | ✅ | staging: Supabase Auth + локальный Postgres; compose/nginx/образы, backup+restore drill (`worlds=2, characters=2, migrations=5`) |
 | HR-405 перф-бюджеты | ✅ | `pnpm run perf`: p95 11,7 мс, gzip 480 Б; `docs/qa/performance.md` |
 | HR-406 документация | ✅ | `docs/player/how-to-play.md`, `docs/onboarding.md`, `docs/runbooks/release.md` |
-| HR-407 релиз v0.1.0 | ✅ | коммит `35c9438`, тег `v0.1.0`, `CHANGELOG.md`, версия 0.1.0 |
+| HR-407 релиз | ✅ | `v0.1.0` (`ffa0abb`) + `v0.1.1` (production-local, auth refresh); `CHANGELOG.md`, версия 0.1.1 |
 
 ### Что сделано в M4
 

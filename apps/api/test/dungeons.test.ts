@@ -65,7 +65,8 @@ async function createWorld(): Promise<Snapshot> {
 }
 
 async function findDungeonWorld(): Promise<{ world: Snapshot; eventId: string }> {
-  for (let attempt = 0; attempt < 25; attempt += 1) {
+  // События распределены вероятностно: 100 миров делают тест устойчивым на CI.
+  for (let attempt = 0; attempt < 100; attempt += 1) {
     const world = await createWorld();
     const cell = world.cells.find((item) => item.eventKind === 'dungeon_entrance' && item.eventId);
     if (cell?.eventId) return { world, eventId: cell.eventId };
