@@ -7,6 +7,14 @@ export interface MigrationDatabase {
 
 const MIGRATION_ID_PATTERN = /^\d{4}_[a-z0-9_]+$/;
 
+/** Разбивает SQL миграции на отдельные запросы: Supabase pooler ненадёжен для multi-statement DDL. */
+export function splitSqlStatements(sql: string): string[] {
+  return sql
+    .split(';')
+    .map((statement) => statement.trim())
+    .filter((statement) => statement.length > 0);
+}
+
 function assertOrdered(migrations: readonly Migration[]): void {
   let previous = '';
   for (const migration of migrations) {
@@ -45,7 +53,9 @@ export async function applyMigrations(
     if (applied.has(migration.id)) continue;
     await db.exec('BEGIN');
     try {
-      await db.exec(migration.sql);
+      for (const statement of splitSqlStatements(migration.sql)) {
+        await db.exec(statement);
+      }
       await db.exec(`INSERT INTO schema_migrations (id) VALUES ('${migration.id}')`);
       await db.exec('COMMIT');
       newlyApplied.push(migration.id);

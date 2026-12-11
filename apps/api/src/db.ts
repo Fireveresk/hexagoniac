@@ -47,8 +47,27 @@ export function pgPoolConfig(databaseUrl: string): {
  */
 export async function createDatabase(options: CreateDatabaseOptions): Promise<DatabaseHandle> {
   if (options.databaseUrl) {
-    const pool = new Pool(pgPoolConfig(options.databaseUrl));
-    await applyMigrations(createPgMigrationDatabase(pool));
+    const pool = new Pool({
+      ...pgPoolConfig(options.databaseUrl),
+      max: 5,
+      idleTimeoutMillis: 10_000,
+      keepAlive: true,
+    });
+    // Supabase pooler закрывает idle-клиентов; без обработчика pg.Pool роняет процесс.
+    pool.on('error', (error) => {
+      console.error('postgres pool error:', error.message);
+    });
+    pool.on('connect', (client) => {
+      client.on('error', (error) => {
+        console.error('postgres client error:', error.message);
+      });
+    });
+    const client = await pool.connect();
+    try {
+      await applyMigrations(createPgMigrationDatabase(client));
+    } finally {
+      client.release();
+    }
     const db = drizzlePg(pool, { schema }) as unknown as AppDatabase;
     return {
       db,

@@ -3,7 +3,7 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { createPgliteMigrationDatabase } from '../src/adapters/pglite.js';
-import { applyMigrations, migrationStatus } from '../src/index.js';
+import { applyMigrations, migrationStatus, splitSqlStatements } from '../src/index.js';
 import {
   combatSessions,
   commandLog,
@@ -28,6 +28,15 @@ async function setup() {
 }
 
 describe('migrations', () => {
+  it('splits multi-statement SQL into individual requests', () => {
+    expect(
+      splitSqlStatements(`
+        CREATE TABLE a (id integer);
+        CREATE INDEX a_idx ON a (id);
+      `),
+    ).toEqual(['CREATE TABLE a (id integer)', 'CREATE INDEX a_idx ON a (id)']);
+  });
+
   it('applies the init migration once and is idempotent', async () => {
     const { applied, client } = await setup();
     expect(applied).toEqual([

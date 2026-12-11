@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 
 import {
   type ActiveDungeonResult,
@@ -245,7 +245,7 @@ export async function createWorld(
         .returning();
       if (!world) throw new ApiError('INTERNAL', 500, 'Не удалось создать мир');
 
-      const [player] = await t
+      await t
         .insert(worldPlayers)
         .values({
           worldId: world.id,
@@ -253,11 +253,23 @@ export async function createWorld(
           positionQ: START.q,
           positionR: START.r,
           explored,
-        })
-        .returning();
-      if (!player) throw new ApiError('INTERNAL', 500, 'Не удалось создать игрока мира');
+        });
 
-      await t.insert(characters).values({ worldId: world.id, userId: user.id, name: 'Wanderer' });
+      const player = {
+        worldId: world.id,
+        userId: user.id,
+        positionQ: START.q,
+        positionR: START.r,
+        explored,
+        lastPlayedAt: new Date(),
+      };
+
+      await t.insert(characters).values({
+        id: randomUUID(),
+        worldId: world.id,
+        userId: user.id,
+        name: 'Wanderer',
+      });
       await t.insert(worldCreations).values({ userId: user.id, commandId, worldId: world.id });
 
       return buildSnapshot(t, world, player, user.id);
