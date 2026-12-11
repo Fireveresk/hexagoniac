@@ -71,3 +71,49 @@ export const DungeonExitCommandSchema = z
   .strict();
 
 export type DungeonExitCommand = z.infer<typeof DungeonExitCommandSchema>;
+
+export const DungeonMoveCommandSchema = z
+  .object({
+    commandId: z.string().regex(UUID_PATTERN),
+    expectedRevision: z.number().int().nonnegative(),
+    roomId: z.number().int().nonnegative(),
+  })
+  .strict();
+
+export type DungeonMoveCommand = z.infer<typeof DungeonMoveCommandSchema>;
+
+export const DungeonLootCommandSchema = DungeonMoveCommandSchema;
+export type DungeonLootCommand = z.infer<typeof DungeonLootCommandSchema>;
+
+export const DungeonRewardSchema = z
+  .object({
+    gold: z.number().int().nonnegative(),
+    items: z
+      .array(
+        z.object({ itemKey: z.string().min(1), quantity: z.number().int().positive() }).strict(),
+      )
+      .max(20),
+  })
+  .strict();
+
+export type DungeonReward = z.infer<typeof DungeonRewardSchema>;
+
+export const DungeonLootResultSchema = z
+  .object({
+    snapshot: WorldSnapshotSchema,
+    dungeon: DungeonSnapshotSchema,
+    reward: DungeonRewardSchema,
+  })
+  .strict();
+
+export type DungeonLootResult = z.infer<typeof DungeonLootResultSchema>;
+
+export const DungeonCombatStartCommandSchema = z
+  .object({
+    commandId: z.string().regex(UUID_PATTERN),
+    expectedRevision: z.number().int().nonnegative(),
+    roomId: z.number().int().nonnegative(),
+  })
+  .strict();
+
+export type DungeonCombatStartCommand = z.infer<typeof DungeonCombatStartCommandSchema>;

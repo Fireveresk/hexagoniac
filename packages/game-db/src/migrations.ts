@@ -145,10 +145,19 @@ const CHARACTER_EQUIPMENT_SQL = `
 ALTER TABLE characters ADD COLUMN IF NOT EXISTS equipment jsonb NOT NULL DEFAULT '[]'::jsonb;
 `;
 
+const DUNGEON_COMBAT_SQL = `
+ALTER TABLE combat_sessions ADD COLUMN IF NOT EXISTS dungeon_id uuid
+  REFERENCES dungeon_instances(id) ON DELETE CASCADE;
+ALTER TABLE combat_sessions ADD COLUMN IF NOT EXISTS room_id integer;
+CREATE INDEX IF NOT EXISTS combat_sessions_dungeon_idx
+  ON combat_sessions (dungeon_id, room_id);
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   { id: '0001_init', sql: INIT_SQL },
   { id: '0002_world_creations', sql: WORLD_CREATIONS_SQL },
   { id: '0003_character_gold', sql: CHARACTER_GOLD_SQL },
   { id: '0004_dungeon_active', sql: DUNGEON_ACTIVE_SQL },
   { id: '0005_character_equipment', sql: CHARACTER_EQUIPMENT_SQL },
+  { id: '0006_dungeon_combat', sql: DUNGEON_COMBAT_SQL },
 ];

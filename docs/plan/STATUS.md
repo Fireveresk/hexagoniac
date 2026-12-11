@@ -3,7 +3,7 @@
 - Дата: 2026-12-11
 - Веха: **M4 — Hardening & RC** — **закрыта**
 - Прогресс M4: **7 из 7 задач**
-- Тесты: **204** unit/integration + **27** E2E (desktop, tablet, mobile)
+- Тесты: **211** unit/integration + **27** E2E (desktop, tablet, mobile)
 - Общий прогресс бэклога: **61 из 61 задачи (100%)**, **69,5 из 69,5 агент-дней (100%)**
 
 ## M5: чек-лист
@@ -31,7 +31,7 @@
 | HR-401 приёмка MVP | ✅ | `docs/qa/mvp-acceptance.md`: 8 критериев с доказательствами |
 | HR-402 security review | ✅ | `security.test.ts` (5 тестов), лимит тела, authz-матрица; `docs/qa/security-review.md` |
 | HR-403 a11y-аудит | ✅ | клавиатурные ходы, focus trap, reduced motion; `docs/qa/a11y.md` |
-| HR-404 staging и бэкапы | ✅ | staging: Supabase Auth + локальный Postgres; compose/nginx/образы, backup+restore drill (`worlds=3, characters=3, migrations=5`) |
+| HR-404 staging и бэкапы | ✅ | staging: Supabase Auth + локальный Postgres; compose/nginx/образы, backup+restore drill (`worlds=22, characters=22, migrations=6`) |
 | HR-405 перф-бюджеты | ✅ | `pnpm run perf`: p95 11,7 мс, gzip 480 Б; `docs/qa/performance.md` |
 | HR-406 документация | ✅ | `docs/player/how-to-play.md`, `docs/onboarding.md`, `docs/runbooks/release.md` |
 | HR-407 релиз | ✅ | `v0.1.0` (`ffa0abb`) + `v0.1.1` (production-local, auth refresh); `CHANGELOG.md`, версия 0.1.1 |
@@ -42,7 +42,7 @@
 - **A11y:** помимо canvas появился `nav` доступных ходов с кнопками координат; модалки удерживают фокус и закрываются Escape; `aria-live` для лога боя; reduced motion уже отключает анимации.
 - **Производительность:** `pnpm run perf` измеряет p50/p95 и gzip снапшота; p95 11,7 мс, 480 Б gzip — в бюджете. Ограничение: first interactive и 60 fps не измерены (нет Lighthouse/throttling).
 - **Документация:** отчёт приёмки, security/a11y/performance, гайд игрока, онбординг, релизный чеклист и CHANGELOG.
-- **Staging/production-local:** Supabase Auth (ES256 JWKS, email-регистрация/логин, refresh, recovery) + локальный Postgres 16. Проверено: мир (19 клеток), бой (+7 золота), reload, авто-refresh в браузере, смена пароля, backup/restore (`worlds=3, characters=3, migrations=5`). Production-local: `docker-compose.prod.yml`, `pg_dump` каждые 24 ч, retention 14 дней, healthcheck свежести, `scripts/restore-drill.ps1`; CSP в nginx. Runbook — `docs/runbooks/production.md`.
+- **Staging/production-local:** Supabase Auth (ES256 JWKS, email-регистрация/логин, refresh, recovery) + локальный Postgres 16. Проверено: мир (19 клеток), бой (+7 золота), reload, авто-refresh в браузере, смена пароля, backup/restore (`worlds=22, characters=22, migrations=6`). Production-local: `docker-compose.prod.yml`, `pg_dump` каждые 24 ч, retention 14 дней, healthcheck свежести, `scripts/restore-drill.ps1`; CSP в nginx. Runbook — `docs/runbooks/production.md`.
 - **CI:** GitHub Actions на `master` зелёный: quality (Node 22/24), database migrations, E2E (27), сборка Docker API/web.
 - **Блокеры:** нет для local-варианта. Внешний HTTPS-хост, offsite-бэкапы и uptime-мониторинг остаются эксплуатационными задачами.
 
@@ -197,22 +197,31 @@ $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $PWD '.playwright-browsers'
 pnpm.cmd run test:e2e      # 27 passed
 ```
 
-## Functional audit (2026-12-11)
+## v0.2 Dungeon & Combat Depth
 
-Проведён exploratory-аудит production-local: **26/26 API-проверок**, 204 unit, 27 E2E, UI Playwright на desktop/mobile. Отчёт — `docs/qa/functional-audit-2026-12-11.md`.
+Основная часть реализована:
 
-Главные выводы:
+- миграция `0006_dungeon_combat` (`combat_sessions.dungeon_id/room_id`);
+- переходы по комнатам (`POST /worlds/:id/dungeons/move`), сундуки
+  (`/dungeons/loot`), бой в комнате/босс (`/dungeons/combat/start`);
+- UI: панель комнаты, переходы, «Открыть сундук», «В бой», статусы `cleared/chestLooted`;
+- `healing-herb` используется через `POST /worlds/:id/inventory/use`, HP сохраняется после
+  отступления;
+- бой масштабируется по уровню, босс усилен; базовый бестиарий 12/18/24 HP — 2–4 раунда;
+- локализованы названия предметов, врагов и действий в бою;
+- переключатели RU/EN и темы на экране миров;
+- 211 unit/integration + 27 E2E, staging/production-прогоны; отчёт — `docs/qa/v0.2-verification.md`.
 
-- подземелье доступно только как просмотр графа: нет переходов между комнатами, сундуков, монстров и босса;
-- бой тривиален: крыса умирает с одного удара, огр — за два, `scenario.combat.tiers` не используется;
-- `healing-herb` выпадает, но не используется;
-- инвентарь показывает сырые `itemKey`, имена врагов не локализованы.
+Осталось по v0.2: экран завершения подземелья и E2E на лут/бой/босса.
 
 ## Следующее
 
-**v0.2 «Dungeon & Combat Depth»**: переходы по комнатам, сундуки/монстры/босс, масштабирование боя, использование `healing-herb`, локализация предметов/врагов, тесты полного забега. Инфраструктура (HTTPS/offsite) — параллельно, не блокирует.
+- экран «Подземелье пройдено» и проверка выхода после босса;
+- UI-настройки RU/EN и темы;
+- E2E: комната → сундук → бой → босс;
+- эксплуатация: внешний HTTPS/offsite.
 
-Production-local БД и автоматические бэкапы готовы; refresh-токены и сброс пароля реализованы. Далее: CI-прогон, quality и технические долги.
+Production-local БД и автоматические бэкапы готовы; refresh-токены и сброс пароля реализованы.
 
 ## Ограничения среды
 

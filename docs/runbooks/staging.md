@@ -38,7 +38,7 @@ curl http://localhost:8088/api/health
 curl http://localhost:8088/api/ready
 ```
 
-Проверено 2026-12-11: Supabase email-регистрация, мир (19 клеток), бой до победы (+7 золота), reload, backup/restore (`worlds=3, characters=3, migrations=5`).
+Проверено 2026-12-11: Supabase email-регистрация, мир (19 клеток), бой до победы (+7 золота), reload, backup/restore (`worlds=22, characters=22, migrations=6`).
 
 ## Supabase
 
@@ -72,11 +72,11 @@ Docker Desktop 29.10.1, Compose v5.8.1, engine `linux/amd64`:
 - API-контейнер healthy, `GET /health` → 200;
 - nginx-прокси: `GET http://localhost:8088/api/health` → 200;
 - вход → создание мира → чтение снапшота через контейнеры: 19 клеток, 3 события;
-- Postgres 16 + `DATABASE_URL`: миграции `0001…0005` применились;
-- restore drill: `pg_dump -Fc` → `createdb` + `pg_restore` → `worlds=3, characters=3, migrations=5`.
+- Postgres 16 + `DATABASE_URL`: миграции `0001…0006` применились;
+- restore drill: `pg_dump -Fc` → `createdb` + `pg_restore` → `worlds=22, characters=22, migrations=6`.
 
 Проверено также: Supabase email-регистрация/логин, JWKS, production-local стек с
-автоматическим бэкапом и restore drill (`worlds=3, characters=3, migrations=5`).
+автоматическим бэкапом и restore drill (`worlds=22, characters=22, migrations=6`).
 
 Не проверено: внешний HTTPS-хост, offsite-бэкапы, PITR.
 Образы: API 716 МБ (dev-зависимости в runtime), web 92 МБ.

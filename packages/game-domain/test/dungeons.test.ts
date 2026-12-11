@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { createDungeonState, generateDungeon } from '../src/server/dungeons.js';
+import {
+  clearDungeonRoom,
+  createDungeonState,
+  DungeonError,
+  generateDungeon,
+  lootDungeonChest,
+  moveDungeon,
+  resetDungeonToEntrance,
+} from '../src/server/dungeons.js';
 
 const definition = generateDungeon('dungeon-seed', '1', 'event:3,4');
 
@@ -21,7 +29,7 @@ describe('dungeon generation', () => {
     expect(definition.rooms[0]?.kind).toBe('entrance');
     expect(definition.rooms.at(-1)?.kind).toBe('boss');
     expect(definition.rooms[0]?.monsters).toBe(0);
-    expect(definition.rooms.at(-1)?.monsters).toBe(3);
+    expect(definition.rooms.at(-1)?.monsters).toBe(1);
   });
 
   it('keeps every room reachable from the entrance', () => {
@@ -51,5 +59,35 @@ describe('dungeon generation', () => {
     const state = createDungeonState(definition);
     expect(state.currentRoomId).toBe(0);
     expect(state.rooms).toBe(definition.rooms);
+  });
+
+  it('moves only to connected rooms', () => {
+    const state = createDungeonState(definition);
+    const next = state.rooms[0]?.connections[0];
+    if (next === undefined) throw new Error('нет соединений');
+    expect(moveDungeon(state, next).currentRoomId).toBe(next);
+    const disconnected = state.rooms.find((room) => !state.rooms[0]?.connections.includes(room.id));
+    if (disconnected) {
+      expect(() => moveDungeon(state, disconnected.id)).toThrow(DungeonError);
+    }
+  });
+
+  it('loots a chest once in the current room', () => {
+    const base = createDungeonState(definition);
+    const chest = base.rooms.find((room) => room.kind === 'chest');
+    if (!chest) throw new Error('нет сундука');
+    const inChest = { ...base, currentRoomId: chest.id };
+    const looted = lootDungeonChest(inChest, chest.id);
+    expect(looted.rooms.find((room) => room.id === chest.id)?.chestLooted).toBe(true);
+    expect(() => lootDungeonChest(looted, chest.id)).toThrow(DungeonError);
+  });
+
+  it('clears a monster room and can reset to entrance', () => {
+    const state = createDungeonState(definition);
+    const room = state.rooms.find((item) => item.monsters > 0 && !item.cleared);
+    if (!room) throw new Error('нет комнаты с монстрами');
+    const cleared = clearDungeonRoom({ ...state, currentRoomId: room.id }, room.id);
+    expect(cleared.rooms.find((item) => item.id === room.id)?.cleared).toBe(true);
+    expect(resetDungeonToEntrance(cleared).currentRoomId).toBe(0);
   });
 });

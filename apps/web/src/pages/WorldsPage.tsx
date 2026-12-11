@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ApiClientError } from '../api/client';
 import { t } from '../i18n/translator';
 import { useSession } from '../session/SessionProvider';
+import { activeThemeId } from '../theme';
 
 export function WorldsPage() {
   const { client, signOut } = useSession();
@@ -49,6 +50,21 @@ export function WorldsPage() {
     navigate('/login', { replace: true });
   }
 
+  function setLocale(locale: 'ru' | 'en') {
+    window.localStorage.setItem('hexrealms.locale', locale);
+    const url = new URL(window.location.href);
+    url.searchParams.set('lang', locale);
+    window.location.assign(url);
+  }
+
+  function toggleTheme() {
+    const next = activeThemeId === 'ember' ? 'default' : 'ember';
+    window.localStorage.setItem('hexrealms.theme', next);
+    const url = new URL(window.location.href);
+    url.searchParams.set('theme', next);
+    window.location.assign(url);
+  }
+
   return (
     <main className="mx-auto min-h-dvh w-full max-w-3xl space-y-6 px-4 py-8">
       <header className="flex items-center justify-between gap-4">
@@ -56,13 +72,38 @@ export function WorldsPage() {
           <h1 className="text-2xl font-semibold tracking-tight">{t('worlds.title')}</h1>
           <p className="text-sm text-[var(--hr-muted)]">{t('app.subtitle')}</p>
         </div>
-        <button
-          type="button"
-          onClick={onSignOut}
-          className="rounded-lg border border-[var(--hr-border)] px-3 py-2 text-sm"
-        >
-          {t('worlds.logout')}
-        </button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => setLocale('ru')}
+            className="rounded-lg border border-[var(--hr-border)] px-2 py-1 text-xs"
+            aria-label="Русский"
+          >
+            RU
+          </button>
+          <button
+            type="button"
+            onClick={() => setLocale('en')}
+            className="rounded-lg border border-[var(--hr-border)] px-2 py-1 text-xs"
+            aria-label="English"
+          >
+            EN
+          </button>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="rounded-lg border border-[var(--hr-border)] px-2 py-1 text-xs"
+          >
+            {activeThemeId === 'ember' ? 'Default' : 'Ember'}
+          </button>
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="rounded-lg border border-[var(--hr-border)] px-3 py-2 text-sm"
+          >
+            {t('worlds.logout')}
+          </button>
+        </div>
       </header>
 
       <button

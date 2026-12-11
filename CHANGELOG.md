@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.2.0 — 2026-12-11
+
+- Подземелье: переходы между комнатами, сундуки, бой в комнатах и босс.
+- Миграция `0006_dungeon_combat`; `combat_sessions.dungeon_id/room_id`.
+- `healing-herb` используется, HP сохраняется после отступления.
+- Бой масштабируется по уровню; базовый бестиарий 12/18/24 HP.
+- Локализация предметов, врагов и действий боя; переключатели RU/EN и темы.
+- 211 unit/integration + 27 E2E.
+
 ## v0.1.1 — 2026-12-11
 
 - Staging: Supabase Auth + локальный Postgres; email-вход/регистрация в production-сборке.
@@ -8,7 +17,7 @@
 - CI слушает `master`, добавлены typecheck и сборка Docker-образов.
 - Миграции: выделенный PoolClient, разбиение SQL; исправлены транзакции Supabase pooler.
 - Мир: явный id персонажа и отказ от RETURNING у world_players.
-- Backup/restore drill staging; 204 unit + 27 E2E.
+- Backup/restore drill staging; 211 unit + 27 E2E.
 
 ## v0.1.0 — 2026-12-11
 

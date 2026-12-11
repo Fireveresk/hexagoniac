@@ -27,6 +27,10 @@ export function createTranslator(locale: Locale) {
 }
 
 const browserLanguage = typeof navigator === 'undefined' ? undefined : navigator.language;
+const params =
+  typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('lang');
+const stored =
+  typeof window === 'undefined' ? null : window.localStorage.getItem('hexrealms.locale');
 
-/** Перевод по языку браузера; fallback — английский, русский при ru-локали. */
-export const t = createTranslator(detectLocale(browserLanguage));
+/** Перевод по ?lang, сохранённому выбору или языку браузера. */
+export const t = createTranslator(detectLocale(params ?? stored ?? browserLanguage));

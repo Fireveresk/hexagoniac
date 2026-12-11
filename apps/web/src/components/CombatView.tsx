@@ -1,7 +1,19 @@
 import type { CombatSnapshot } from '@hexrealms/game-contracts';
 import { useState } from 'react';
 
+import type { MessageKey } from '../i18n/messages';
 import { t } from '../i18n/translator';
+
+const ENEMY_NAME_KEYS: Record<string, MessageKey> = {
+  Крыса: 'enemy.rat',
+  Гоблин: 'enemy.goblin',
+  Огр: 'enemy.ogre',
+};
+
+function displayName(name: string): string {
+  const key = ENEMY_NAME_KEYS[name];
+  return key ? t(key) : name;
+}
 
 interface CombatViewProps {
   readonly combat: CombatSnapshot;
@@ -41,7 +53,10 @@ export function CombatView({
     .map((id) => combat.combatants.find((item) => item.id === id))
     .filter((item): item is CombatSnapshot['combatants'][number] => Boolean(item));
 
-  const nameOf = (id: string) => combat.combatants.find((item) => item.id === id)?.name ?? id;
+  const nameOf = (id: string) => {
+    const name = combat.combatants.find((item) => item.id === id)?.name ?? id;
+    return displayName(name);
+  };
 
   return (
     <main className="fixed inset-0 overflow-y-auto bg-[var(--hr-bg)] px-4 py-4">
@@ -66,7 +81,7 @@ export function CombatView({
                   : 'bg-[var(--hr-surface)]'
               }`}
             >
-              {item.name}
+              {displayName(item.name)}
             </span>
           ))}
         </div>
@@ -83,10 +98,10 @@ export function CombatView({
             } ${item.hp <= 0 ? 'opacity-50' : ''}`}
           >
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-semibold">{item.name}</h2>
+              <h2 className="font-semibold">{displayName(item.name)}</h2>
               <span className="text-xs text-[var(--hr-muted)]">
                 {item.side === 'player' ? t('combat.you') : t('combat.enemy')}
-                {item.guarding ? ' · guard' : ''}
+                {item.guarding ? ` · ${t('combat.guarding')}` : ''}
               </span>
             </div>
             <div className="mt-2 h-2 overflow-hidden rounded bg-[var(--hr-border)]">
@@ -121,7 +136,7 @@ export function CombatView({
                       : 'border-[var(--hr-border)]'
                   }`}
                 >
-                  {item.name} ({item.hp}/{item.maxHp})
+                  {displayName(item.name)} ({item.hp}/{item.maxHp})
                 </button>
               ))
             )}
@@ -191,7 +206,7 @@ export function CombatView({
               {t('combat.logLine', {
                 round: entry.round,
                 actor: nameOf(entry.actorId),
-                action: entry.action,
+                action: t(`combat.action.${entry.action}` as MessageKey),
                 target: entry.targetId ? nameOf(entry.targetId) : '—',
                 damage: entry.damage,
               })}

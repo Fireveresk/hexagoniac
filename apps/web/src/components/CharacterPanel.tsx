@@ -5,12 +5,14 @@ import type { MessageKey } from '../i18n/messages';
 import { t } from '../i18n/translator';
 
 const EQUIPPABLE = new Set(['iron-sword', 'leather-armor']);
+const USABLE = new Set(['healing-herb']);
 
 interface CharacterPanelProps {
   readonly character: WorldSnapshot['character'];
   readonly inventory: InventoryResult | null;
   readonly busy: boolean;
   readonly onEquip: (itemKey: string) => void;
+  readonly onUse: (itemKey: string) => void;
   readonly onClose: () => void;
 }
 
@@ -19,6 +21,7 @@ export function CharacterPanel({
   inventory,
   busy,
   onEquip,
+  onUse,
   onClose,
 }: CharacterPanelProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -112,6 +115,7 @@ export function CharacterPanel({
             {inventory.items.map((item) => {
               const equipped = equipment.includes(item.itemKey);
               const canEquip = EQUIPPABLE.has(item.itemKey) && !equipped;
+              const canUse = USABLE.has(item.itemKey);
               return (
                 <li key={item.itemKey} className="flex items-center justify-between gap-2">
                   <span className="truncate">{t(`item.${item.itemKey}` as MessageKey)}</span>
@@ -127,6 +131,15 @@ export function CharacterPanel({
                       className="shrink-0 rounded border border-[var(--hr-border)] px-2 py-1 text-xs disabled:opacity-50"
                     >
                       {t('character.equip')}
+                    </button>
+                  ) : canUse ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onUse(item.itemKey)}
+                      className="shrink-0 rounded border border-[var(--hr-border)] px-2 py-1 text-xs disabled:opacity-50"
+                    >
+                      {t('character.use')}
                     </button>
                   ) : (
                     <span className="shrink-0 text-xs text-[var(--hr-muted)]">

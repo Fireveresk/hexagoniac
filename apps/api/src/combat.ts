@@ -7,6 +7,7 @@ import {
   type CombatSnapshot,
   CombatSnapshotSchema,
   type CombatStartCommand,
+  type DungeonCombatStartCommand,
 } from '@hexrealms/game-contracts';
 import {
   type CharacterRow,
@@ -14,6 +15,7 @@ import {
   type CombatSessionRow,
   combatSessions,
   commandLog,
+  dungeonInstances,
   inventoryItems,
   rewardGrants,
   worldEvents,
@@ -24,15 +26,19 @@ import {
 } from '@hexrealms/game-db';
 import {
   applyCombatAction,
+  clearDungeonRoom,
   type CombatantInput,
   CombatError,
   type CombatState,
   createCombat,
   createEncounter,
+  DungeonError,
+  type DungeonState,
   eventAt,
   generateWorld,
   isExplored,
   levelForXp,
+  resetDungeonToEntrance,
   statsForLevel,
   statsWithEquipment,
 } from '@hexrealms/game-domain/server';
@@ -255,7 +261,9 @@ export async function startCombat(
     const state = createCombat({
       combatId,
       player: playerInput(character),
-      enemies: createEncounter(world.seed, world.worldgenVersion, command.eventId),
+      enemies: createEncounter(world.seed, world.worldgenVersion, command.eventId, {
+        tier: character.level || 1,
+      }),
     });
 
     const [row] = await t
@@ -301,6 +309,141 @@ export async function startCombat(
       userId: user.id,
       commandId: command.commandId,
       commandType: 'combat_start',
+      result: result as unknown as Record<string, unknown>,
+    });
+
+    return result;
+  });
+}
+
+export async function startDungeonCombat(
+  db: AppDatabase,
+  user: { id: string },
+  worldId: string,
+  command: DungeonCombatStartCommand,
+): Promise<CombatResult> {
+  const [logged] = await db
+    .select()
+    .from(commandLog)
+    .where(and(eq(commandLog.worldId, worldId), eq(commandLog.commandId, command.commandId)))
+    .limit(1);
+  if (logged) {
+    const parsed = CombatResultSchema.safeParse(logged.result);
+    if (!parsed.success) throw new ApiError('INTERNAL', 500, 'Повреждённый лог команды');
+    return parsed.data;
+  }
+
+  return db.transaction(async (tx) => {
+    const t = tx as unknown as AppDatabase;
+
+    const [world] = await t
+      .select()
+      .from(worlds)
+      .where(and(eq(worlds.id, worldId), eq(worlds.ownerId, user.id)))
+      .for('update');
+    if (!world) throw new ApiError('NOT_FOUND', 404, 'Мир не найден');
+    if (world.revision !== command.expectedRevision) {
+      throw new ApiError('REVISION_CONFLICT', 409, 'Мир изменился, обновите снапшот');
+    }
+
+    const [player] = await t
+      .select()
+      .from(worldPlayers)
+      .where(and(eq(worldPlayers.worldId, worldId), eq(worldPlayers.userId, user.id)))
+      .for('update');
+    if (!player) throw new ApiError('NOT_FOUND', 404, 'Мир не найден');
+
+    const [character] = await t
+      .select()
+      .from(characters)
+      .where(and(eq(characters.worldId, worldId), eq(characters.userId, user.id)))
+      .for('update');
+    if (!character) throw new ApiError('INTERNAL', 500, 'Персонаж не найден');
+
+    const [activeDungeon] = await t
+      .select()
+      .from(dungeonInstances)
+      .where(
+        and(
+          eq(dungeonInstances.worldId, worldId),
+          eq(dungeonInstances.userId, user.id),
+          eq(dungeonInstances.active, true),
+        ),
+      )
+      .for('update');
+    if (!activeDungeon) throw new ApiError('NOT_FOUND', 404, 'Активное подземелье не найдено');
+
+    const state = activeDungeon.state as unknown as DungeonState;
+    const room = state.rooms.find((item) => item.id === command.roomId);
+    if (!room) throw new ApiError('VALIDATION_FAILED', 422, 'Комната не найдена');
+    if (room.id !== state.currentRoomId) {
+      throw new ApiError('VALIDATION_FAILED', 422, 'Бой доступен только в текущей комнате');
+    }
+    if (room.monsters === 0 || room.cleared) {
+      throw new ApiError('VALIDATION_FAILED', 422, 'В комнате нет монстров');
+    }
+
+    const [activeCombat] = await t
+      .select()
+      .from(combatSessions)
+      .where(
+        and(
+          eq(combatSessions.worldId, worldId),
+          eq(combatSessions.userId, user.id),
+          inArray(combatSessions.status, [...ACTIVE_STATUSES]),
+        ),
+      )
+      .limit(1);
+    if (activeCombat) throw new ApiError('COMBAT_STATE', 409, 'Сначала завершите текущий бой');
+
+    const combatId = randomUUID();
+    const encounter = createEncounter(
+      world.seed,
+      world.worldgenVersion,
+      `dungeon:${activeDungeon.id}:${room.id}`,
+      { boss: room.kind === 'boss', tier: character.level || 1 },
+    );
+    const combatState = createCombat({
+      combatId,
+      player: playerInput(character),
+      enemies: encounter,
+    });
+
+    await t.insert(combatSessions).values({
+      id: combatId,
+      worldId,
+      userId: user.id,
+      status: combatState.status,
+      state: combatState as unknown as Record<string, unknown>,
+      dungeonId: activeDungeon.id,
+      roomId: room.id,
+      revision: 0,
+    });
+
+    const revision = world.revision + 1;
+    const now = new Date();
+    await t.update(worlds).set({ revision, updatedAt: now }).where(eq(worlds.id, worldId));
+    await t
+      .update(worldPlayers)
+      .set({ lastPlayedAt: now })
+      .where(and(eq(worldPlayers.worldId, worldId), eq(worldPlayers.userId, user.id)));
+
+    const snapshot = await buildSnapshot(
+      t,
+      { ...world, revision, updatedAt: now },
+      { ...player, lastPlayedAt: now },
+      user.id,
+    );
+    const result: CombatResult = {
+      combat: toCombatSnapshot(combatId, combatState, 0),
+      snapshot,
+    };
+
+    await t.insert(commandLog).values({
+      worldId,
+      userId: user.id,
+      commandId: command.commandId,
+      commandType: 'dungeon_combat_start',
       result: result as unknown as Record<string, unknown>,
     });
 
@@ -367,6 +510,11 @@ export async function combatAction(
       .for('update');
     if (!character) throw new ApiError('INTERNAL', 500, 'Персонаж не найден');
 
+    const playerState = next.combatants.find((item) => item.side === 'player');
+    if (playerState) {
+      await t.update(characters).set({ hp: playerState.hp }).where(eq(characters.id, character.id));
+    }
+
     let reward: RewardData | undefined;
     let worldRevision: number | null = null;
     const now = new Date();
@@ -392,16 +540,49 @@ export async function combatAction(
             .set({ revision: worldRevision, updatedAt: now })
             .where(eq(worlds.id, row.worldId));
         }
+        if (row.dungeonId && row.roomId !== null) {
+          const [dungeon] = await t
+            .select()
+            .from(dungeonInstances)
+            .where(eq(dungeonInstances.id, row.dungeonId))
+            .for('update');
+          if (dungeon) {
+            try {
+              const state = clearDungeonRoom(dungeon.state as unknown as DungeonState, row.roomId);
+              await t
+                .update(dungeonInstances)
+                .set({ state: state as unknown as Record<string, unknown> })
+                .where(eq(dungeonInstances.id, dungeon.id));
+            } catch (error) {
+              if (!(error instanceof DungeonError)) throw error;
+            }
+          }
+        }
       }
     }
 
     if (next.status === 'defeat') {
       const stats = statsForLevel(character.level || 1);
       await t.update(characters).set({ hp: stats.maxHp }).where(eq(characters.id, character.id));
-      await t
-        .update(worldPlayers)
-        .set({ positionQ: 0, positionR: 0, lastPlayedAt: now })
-        .where(and(eq(worldPlayers.worldId, row.worldId), eq(worldPlayers.userId, user.id)));
+      if (row.dungeonId) {
+        const [dungeon] = await t
+          .select()
+          .from(dungeonInstances)
+          .where(eq(dungeonInstances.id, row.dungeonId))
+          .for('update');
+        if (dungeon) {
+          const state = resetDungeonToEntrance(dungeon.state as unknown as DungeonState);
+          await t
+            .update(dungeonInstances)
+            .set({ state: state as unknown as Record<string, unknown> })
+            .where(eq(dungeonInstances.id, dungeon.id));
+        }
+      } else {
+        await t
+          .update(worldPlayers)
+          .set({ positionQ: 0, positionR: 0, lastPlayedAt: now })
+          .where(and(eq(worldPlayers.worldId, row.worldId), eq(worldPlayers.userId, user.id)));
+      }
       const [world] = await t.select().from(worlds).where(eq(worlds.id, row.worldId)).for('update');
       if (world) {
         worldRevision = world.revision + 1;

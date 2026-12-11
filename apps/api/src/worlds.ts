@@ -4,6 +4,10 @@ import {
   type ActiveDungeonResult,
   type DungeonEnterCommand,
   type DungeonExitCommand,
+  type DungeonLootCommand,
+  type DungeonLootResult,
+  DungeonLootResultSchema,
+  type DungeonMoveCommand,
   type DungeonSnapshot,
   DungeonSnapshotSchema,
   type DungeonTransitionResult,
@@ -15,6 +19,7 @@ import {
   type InventoryResult,
   type MoveCommand,
   type Reward,
+  type UseItemCommand,
   type WorldSnapshot,
   WorldSnapshotSchema,
   type WorldSummary,
@@ -40,6 +45,7 @@ import {
   createStream,
   DEFAULT_DUNGEON_RULES,
   DEFAULT_EVENT_RULES,
+  DungeonError,
   type DungeonRules,
   type DungeonState,
   eventAt,
@@ -51,6 +57,8 @@ import {
   generateWorld,
   isEquippable,
   isExplored,
+  lootDungeonChest,
+  moveDungeon,
   placeEvents,
   projectFog,
   statsForLevel,
@@ -411,6 +419,7 @@ export async function moveInWorld(
 
 const EVENT_ID_PATTERN = /^event:(-?\d+),(-?\d+)$/;
 const CHEST_ITEMS = ['iron-sword', 'healing-herb', 'leather-armor'] as const;
+const HEALING_HERB_HEAL = 8;
 
 function parseEventId(eventId: string): { q: number; r: number } {
   const match = EVENT_ID_PATTERN.exec(eventId);
@@ -722,6 +731,242 @@ export async function enterDungeon(
   });
 }
 
+function throwDungeonError(error: unknown): never {
+  if (error instanceof DungeonError) {
+    throw new ApiError('VALIDATION_FAILED', 422, error.message);
+  }
+  throw error;
+}
+
+export async function moveInDungeon(
+  db: AppDatabase,
+  user: UserRow,
+  worldId: string,
+  command: DungeonMoveCommand,
+): Promise<DungeonTransitionResult> {
+  await requireWorld(db, worldId, user.id);
+
+  const [logged] = await db
+    .select()
+    .from(commandLog)
+    .where(and(eq(commandLog.worldId, worldId), eq(commandLog.commandId, command.commandId)))
+    .limit(1);
+  if (logged) {
+    const parsed = DungeonTransitionResultSchema.safeParse(logged.result);
+    if (!parsed.success) throw new ApiError('INTERNAL', 500, 'Повреждённый лог команды');
+    return parsed.data;
+  }
+
+  return db.transaction(async (tx) => {
+    const t = tx as unknown as AppDatabase;
+
+    const [world] = await t
+      .select()
+      .from(worlds)
+      .where(and(eq(worlds.id, worldId), eq(worlds.ownerId, user.id)))
+      .for('update');
+    if (!world) throw new ApiError('NOT_FOUND', 404, 'Мир не найден');
+    if (world.revision !== command.expectedRevision) {
+      throw new ApiError('REVISION_CONFLICT', 409, 'Мир изменился, обновите снапшот');
+    }
+
+    const [player] = await t
+      .select()
+      .from(worldPlayers)
+      .where(and(eq(worldPlayers.worldId, worldId), eq(worldPlayers.userId, user.id)))
+      .for('update');
+    if (!player) throw new ApiError('NOT_FOUND', 404, 'Мир не найден');
+
+    const [active] = await t
+      .select()
+      .from(dungeonInstances)
+      .where(
+        and(
+          eq(dungeonInstances.worldId, worldId),
+          eq(dungeonInstances.userId, user.id),
+          eq(dungeonInstances.active, true),
+        ),
+      )
+      .for('update');
+    if (!active) throw new ApiError('NOT_FOUND', 404, 'Активное подземелье не найдено');
+
+    let nextState: DungeonState;
+    try {
+      nextState = moveDungeon(active.state as unknown as DungeonState, command.roomId);
+    } catch (error) {
+      throwDungeonError(error);
+    }
+
+    await t
+      .update(dungeonInstances)
+      .set({ state: nextState as unknown as Record<string, unknown> })
+      .where(eq(dungeonInstances.id, active.id));
+
+    const revision = world.revision + 1;
+    const now = new Date();
+    await t.update(worlds).set({ revision, updatedAt: now }).where(eq(worlds.id, worldId));
+    await t
+      .update(worldPlayers)
+      .set({ lastPlayedAt: now })
+      .where(and(eq(worldPlayers.worldId, worldId), eq(worldPlayers.userId, user.id)));
+
+    const snapshot = await buildSnapshot(
+      t,
+      { ...world, revision, updatedAt: now },
+      { ...player, lastPlayedAt: now },
+      user.id,
+    );
+    const result: DungeonTransitionResult = {
+      snapshot,
+      dungeon: toDungeonSnapshot({
+        ...active,
+        state: nextState as unknown as Record<string, unknown>,
+      }),
+    };
+
+    await t.insert(commandLog).values({
+      worldId,
+      userId: user.id,
+      commandId: command.commandId,
+      commandType: 'dungeon_move',
+      result: result as unknown as Record<string, unknown>,
+    });
+
+    return result;
+  });
+}
+
+export async function lootDungeon(
+  db: AppDatabase,
+  user: UserRow,
+  worldId: string,
+  command: DungeonLootCommand,
+): Promise<DungeonLootResult> {
+  await requireWorld(db, worldId, user.id);
+
+  const [logged] = await db
+    .select()
+    .from(commandLog)
+    .where(and(eq(commandLog.worldId, worldId), eq(commandLog.commandId, command.commandId)))
+    .limit(1);
+  if (logged) {
+    const parsed = DungeonLootResultSchema.safeParse(logged.result);
+    if (!parsed.success) throw new ApiError('INTERNAL', 500, 'Повреждённый лог команды');
+    return parsed.data;
+  }
+
+  return db.transaction(async (tx) => {
+    const t = tx as unknown as AppDatabase;
+
+    const [world] = await t
+      .select()
+      .from(worlds)
+      .where(and(eq(worlds.id, worldId), eq(worlds.ownerId, user.id)))
+      .for('update');
+    if (!world) throw new ApiError('NOT_FOUND', 404, 'Мир не найден');
+    if (world.revision !== command.expectedRevision) {
+      throw new ApiError('REVISION_CONFLICT', 409, 'Мир изменился, обновите снапшот');
+    }
+
+    const [player] = await t
+      .select()
+      .from(worldPlayers)
+      .where(and(eq(worldPlayers.worldId, worldId), eq(worldPlayers.userId, user.id)))
+      .for('update');
+    if (!player) throw new ApiError('NOT_FOUND', 404, 'Мир не найден');
+
+    const [character] = await t
+      .select()
+      .from(characters)
+      .where(and(eq(characters.worldId, worldId), eq(characters.userId, user.id)))
+      .for('update');
+    if (!character) throw new ApiError('INTERNAL', 500, 'Персонаж не найден');
+
+    const [active] = await t
+      .select()
+      .from(dungeonInstances)
+      .where(
+        and(
+          eq(dungeonInstances.worldId, worldId),
+          eq(dungeonInstances.userId, user.id),
+          eq(dungeonInstances.active, true),
+        ),
+      )
+      .for('update');
+    if (!active) throw new ApiError('NOT_FOUND', 404, 'Активное подземелье не найдено');
+
+    let nextState: DungeonState;
+    try {
+      nextState = lootDungeonChest(active.state as unknown as DungeonState, command.roomId);
+    } catch (error) {
+      throwDungeonError(error);
+    }
+
+    const rng = createStream(
+      world.seed,
+      world.worldgenVersion,
+      'loot',
+      `dungeon:${active.id}:${command.roomId}`,
+    );
+    const reward: Reward = {
+      gold: rng.nextInt(rewardRules.chestGoldMin, rewardRules.chestGoldMax),
+      items: [{ itemKey: rng.pick(CHEST_ITEMS), quantity: 1 }],
+    };
+
+    await t
+      .update(characters)
+      .set({ gold: character.gold + reward.gold })
+      .where(eq(characters.id, character.id));
+    for (const item of reward.items) {
+      await t
+        .insert(inventoryItems)
+        .values({ characterId: character.id, itemKey: item.itemKey, quantity: item.quantity })
+        .onConflictDoUpdate({
+          target: [inventoryItems.characterId, inventoryItems.itemKey],
+          set: { quantity: sql`${inventoryItems.quantity} + ${item.quantity}` },
+        });
+    }
+
+    await t
+      .update(dungeonInstances)
+      .set({ state: nextState as unknown as Record<string, unknown> })
+      .where(eq(dungeonInstances.id, active.id));
+
+    const revision = world.revision + 1;
+    const now = new Date();
+    await t.update(worlds).set({ revision, updatedAt: now }).where(eq(worlds.id, worldId));
+    await t
+      .update(worldPlayers)
+      .set({ lastPlayedAt: now })
+      .where(and(eq(worldPlayers.worldId, worldId), eq(worldPlayers.userId, user.id)));
+
+    const snapshot = await buildSnapshot(
+      t,
+      { ...world, revision, updatedAt: now },
+      { ...player, lastPlayedAt: now },
+      user.id,
+    );
+    const result: DungeonLootResult = {
+      snapshot,
+      dungeon: toDungeonSnapshot({
+        ...active,
+        state: nextState as unknown as Record<string, unknown>,
+      }),
+      reward: { gold: reward.gold, items: reward.items },
+    };
+
+    await t.insert(commandLog).values({
+      worldId,
+      userId: user.id,
+      commandId: command.commandId,
+      commandType: 'dungeon_loot',
+      result: result as unknown as Record<string, unknown>,
+    });
+
+    return result;
+  });
+}
+
 export async function exitDungeon(
   db: AppDatabase,
   user: UserRow,
@@ -866,6 +1111,111 @@ export async function getInventory(
       rarity: item.rarity,
     })),
   };
+}
+
+export async function useItem(
+  db: AppDatabase,
+  user: UserRow,
+  worldId: string,
+  command: UseItemCommand,
+): Promise<WorldSnapshot> {
+  await requireWorld(db, worldId, user.id);
+
+  const [logged] = await db
+    .select()
+    .from(commandLog)
+    .where(and(eq(commandLog.worldId, worldId), eq(commandLog.commandId, command.commandId)))
+    .limit(1);
+  if (logged) {
+    const parsed = WorldSnapshotSchema.safeParse(logged.result);
+    if (!parsed.success) throw new ApiError('INTERNAL', 500, 'Повреждённый лог команды');
+    return parsed.data;
+  }
+
+  return db.transaction(async (tx) => {
+    const t = tx as unknown as AppDatabase;
+
+    const [world] = await t
+      .select()
+      .from(worlds)
+      .where(and(eq(worlds.id, worldId), eq(worlds.ownerId, user.id)))
+      .for('update');
+    if (!world) throw new ApiError('NOT_FOUND', 404, 'Мир не найден');
+    if (world.revision !== command.expectedRevision) {
+      throw new ApiError('REVISION_CONFLICT', 409, 'Мир изменился, обновите снапшот');
+    }
+
+    const [player] = await t
+      .select()
+      .from(worldPlayers)
+      .where(and(eq(worldPlayers.worldId, worldId), eq(worldPlayers.userId, user.id)))
+      .for('update');
+    if (!player) throw new ApiError('NOT_FOUND', 404, 'Мир не найден');
+
+    const [character] = await t
+      .select()
+      .from(characters)
+      .where(and(eq(characters.worldId, worldId), eq(characters.userId, user.id)))
+      .for('update');
+    if (!character) throw new ApiError('INTERNAL', 500, 'Персонаж не найден');
+
+    if (command.itemKey !== 'healing-herb') {
+      throw new ApiError('VALIDATION_FAILED', 422, 'Этот предмет нельзя использовать');
+    }
+    if (character.hp >= character.maxHp) {
+      throw new ApiError('VALIDATION_FAILED', 422, 'Здоровье уже полное');
+    }
+
+    const [item] = await t
+      .select()
+      .from(inventoryItems)
+      .where(
+        and(
+          eq(inventoryItems.characterId, character.id),
+          eq(inventoryItems.itemKey, command.itemKey),
+        ),
+      )
+      .for('update');
+    if (!item || item.quantity < 1) {
+      throw new ApiError('VALIDATION_FAILED', 422, 'Предмета нет в инвентаре');
+    }
+
+    if (item.quantity === 1) {
+      await t.delete(inventoryItems).where(eq(inventoryItems.id, item.id));
+    } else {
+      await t
+        .update(inventoryItems)
+        .set({ quantity: item.quantity - 1 })
+        .where(eq(inventoryItems.id, item.id));
+    }
+
+    const hp = Math.min(character.maxHp, character.hp + HEALING_HERB_HEAL);
+    await t.update(characters).set({ hp }).where(eq(characters.id, character.id));
+
+    const revision = world.revision + 1;
+    const now = new Date();
+    await t.update(worlds).set({ revision, updatedAt: now }).where(eq(worlds.id, worldId));
+    await t
+      .update(worldPlayers)
+      .set({ lastPlayedAt: now })
+      .where(and(eq(worldPlayers.worldId, worldId), eq(worldPlayers.userId, user.id)));
+
+    const snapshot = await buildSnapshot(
+      t,
+      { ...world, revision, updatedAt: now },
+      { ...player, lastPlayedAt: now },
+      user.id,
+    );
+    await t.insert(commandLog).values({
+      worldId,
+      userId: user.id,
+      commandId: command.commandId,
+      commandType: 'use_item',
+      result: snapshot as unknown as Record<string, unknown>,
+    });
+
+    return snapshot;
+  });
 }
 
 export async function equipItem(

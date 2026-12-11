@@ -5,8 +5,11 @@ import {
   CombatCommandSchema,
   CombatStartCommandSchema,
   CreateWorldCommandSchema,
+  DungeonCombatStartCommandSchema,
   DungeonEnterCommandSchema,
   DungeonExitCommandSchema,
+  DungeonLootCommandSchema,
+  DungeonMoveCommandSchema,
   ENGINE_VERSION,
   EquipItemCommandSchema,
   EventResolveCommandSchema,
@@ -17,6 +20,7 @@ import {
   RefreshCommandSchema,
   RegisterCommandSchema,
   UpdatePasswordCommandSchema,
+  UseItemCommandSchema,
   UUID_PATTERN,
   WORLDGEN_VERSION,
 } from '@hexrealms/game-contracts';
@@ -27,7 +31,13 @@ import { createLocalAuth, LOCAL_AUTH_TOKEN_TTL_SECONDS } from './auth/local.js';
 import { readBearerToken, requireAuth } from './auth/middleware.js';
 import { createSupabaseAuth } from './auth/supabase.js';
 import { AuthFailure, type AuthPort, type AuthSessionResult } from './auth/types.js';
-import { combatAction, getActiveCombat, getCombat, startCombat } from './combat.js';
+import {
+  combatAction,
+  getActiveCombat,
+  getCombat,
+  startCombat,
+  startDungeonCombat,
+} from './combat.js';
 import { type AppConfig, loadConfig } from './config.js';
 import { createDatabase, type DatabaseHandle } from './db.js';
 import { ApiError, sendError, sendOk } from './errors.js';
@@ -43,8 +53,11 @@ import {
   getInventory,
   getWorldSnapshot,
   listWorlds,
+  lootDungeon,
+  moveInDungeon,
   moveInWorld,
   resolveEvent,
+  useItem,
 } from './worlds.js';
 
 declare module 'fastify' {
@@ -443,6 +456,26 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     return sendOk(reply, request.id, result);
   });
 
+  app.post('/worlds/:worldId/dungeons/move', authed, async (request, reply) => {
+    const params = worldParamsSchema.safeParse(request.params);
+    if (!params.success) throw validationError(params.error);
+    const body = DungeonMoveCommandSchema.safeParse(request.body);
+    if (!body.success) throw validationError(body.error);
+    const user = await ensureUser(database.db, authSubject(request));
+    const result = await moveInDungeon(database.db, user, params.data.worldId, body.data);
+    return sendOk(reply, request.id, result);
+  });
+
+  app.post('/worlds/:worldId/dungeons/loot', authed, async (request, reply) => {
+    const params = worldParamsSchema.safeParse(request.params);
+    if (!params.success) throw validationError(params.error);
+    const body = DungeonLootCommandSchema.safeParse(request.body);
+    if (!body.success) throw validationError(body.error);
+    const user = await ensureUser(database.db, authSubject(request));
+    const result = await lootDungeon(database.db, user, params.data.worldId, body.data);
+    return sendOk(reply, request.id, result);
+  });
+
   app.get('/worlds/:worldId/dungeons/active', authed, async (request, reply) => {
     const params = worldParamsSchema.safeParse(request.params);
     if (!params.success) throw validationError(params.error);
@@ -451,11 +484,31 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     return sendOk(reply, request.id, result);
   });
 
+  app.post('/worlds/:worldId/dungeons/combat/start', authed, async (request, reply) => {
+    const params = worldParamsSchema.safeParse(request.params);
+    if (!params.success) throw validationError(params.error);
+    const body = DungeonCombatStartCommandSchema.safeParse(request.body);
+    if (!body.success) throw validationError(body.error);
+    const user = await ensureUser(database.db, authSubject(request));
+    const result = await startDungeonCombat(database.db, user, params.data.worldId, body.data);
+    return sendOk(reply, request.id, result);
+  });
+
   app.get('/worlds/:worldId/inventory', authed, async (request, reply) => {
     const params = worldParamsSchema.safeParse(request.params);
     if (!params.success) throw validationError(params.error);
     const user = await ensureUser(database.db, authSubject(request));
     const result = await getInventory(database.db, user.id, params.data.worldId);
+    return sendOk(reply, request.id, result);
+  });
+
+  app.post('/worlds/:worldId/inventory/use', authed, async (request, reply) => {
+    const params = worldParamsSchema.safeParse(request.params);
+    if (!params.success) throw validationError(params.error);
+    const body = UseItemCommandSchema.safeParse(request.body);
+    if (!body.success) throw validationError(body.error);
+    const user = await ensureUser(database.db, authSubject(request));
+    const result = await useItem(database.db, user, params.data.worldId, body.data);
     return sendOk(reply, request.id, result);
   });
 

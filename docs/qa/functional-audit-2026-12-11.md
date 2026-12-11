@@ -3,7 +3,11 @@
 - Версия: `0.1.1`
 - Окружение: production-local `http://localhost:8081` (Supabase Auth + локальный Postgres)
 - Коммит на момент теста: `4efc28b`
-- Методы: 204 unit/integration, 27 E2E, API exploratory (26 проверок), Playwright UI, скриншоты.
+- Методы: 211 unit/integration, 27 E2E, API exploratory (26 проверок), Playwright UI, скриншоты.
+
+> **Обновление v0.2:** пункты P1 закрыты — см. `docs/qa/v0.2-verification.md`.
+> Подземелье получило переходы/лут/бой, бой масштабируется, `healing-herb`
+> используется, предметы/враги локализованы.
 
 ## Итог
 

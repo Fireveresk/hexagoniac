@@ -142,6 +142,8 @@ export const combatSessions = pgTable('combat_sessions', {
     .$type<Record<string, unknown>>()
     .notNull()
     .default(sql`'{}'::jsonb`),
+  dungeonId: uuid('dungeon_id').references(() => dungeonInstances.id, { onDelete: 'cascade' }),
+  roomId: integer('room_id'),
   revision: bigint('revision', { mode: 'number' }).notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

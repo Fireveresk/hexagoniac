@@ -59,6 +59,12 @@ test('enters a dungeon, shows the room graph and exits back to the world', async
   );
 
   await expect(page.getByText(/Room \d+ of \d+|Комната \d+ из \d+/)).toBeVisible();
+  const roomLabel = page.getByText(/Room \d+ of \d+|Комната \d+ из \d+/);
+  const before = await roomLabel.textContent();
+  const moveButton = page.getByRole('button', { name: /To room|В комнату/ }).first();
+  await expect(moveButton).toBeVisible();
+  await moveButton.click();
+  await expect(roomLabel).not.toHaveText(before ?? '');
   const exitButton = page.getByRole('button', { name: /Leave dungeon|Выйти из подземелья/ });
   await expect(exitButton).toBeVisible();
   await expect(page.locator('canvas')).toHaveCount(1);

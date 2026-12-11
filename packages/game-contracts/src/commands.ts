@@ -39,6 +39,16 @@ export const EquipItemCommandSchema = z
 
 export type EquipItemCommand = z.infer<typeof EquipItemCommandSchema>;
 
+export const UseItemCommandSchema = z
+  .object({
+    commandId: z.string().regex(UUID_PATTERN),
+    expectedRevision: z.number().int().nonnegative(),
+    itemKey: z.string().min(1).max(64),
+  })
+  .strict();
+
+export type UseItemCommand = z.infer<typeof UseItemCommandSchema>;
+
 /** Создание мира идемпотентно по commandId; ревизия ещё не существует. */
 export const CreateWorldCommandSchema = z
   .object({

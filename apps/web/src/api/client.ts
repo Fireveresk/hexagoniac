@@ -9,8 +9,13 @@ import {
   type CombatSnapshot,
   type CombatStartCommand,
   DevLoginResultSchema,
+  type DungeonCombatStartCommand,
   type DungeonEnterCommand,
   type DungeonExitCommand,
+  type DungeonLootCommand,
+  type DungeonLootResult,
+  DungeonLootResultSchema,
+  type DungeonMoveCommand,
   type DungeonSnapshot,
   type DungeonTransitionResult,
   DungeonTransitionResultSchema,
@@ -27,6 +32,7 @@ import {
   MetaSchema,
   type MoveCommand,
   successEnvelopeSchema,
+  type UseItemCommand,
   type WorldListResult,
   WorldListResultSchema,
   type WorldSnapshot,
@@ -86,11 +92,15 @@ export interface ApiClient {
   ): Promise<EventResolveResult>;
   getActiveDungeon(worldId: string): Promise<{ dungeon: DungeonSnapshot | null }>;
   getInventory(worldId: string): Promise<InventoryResult>;
+  useItem(worldId: string, command: UseItemCommand): Promise<WorldSnapshot>;
   getActiveCombat(worldId: string): Promise<{ combat: CombatSnapshot | null }>;
   startCombat(worldId: string, command: CombatStartCommand): Promise<CombatResult>;
+  startDungeonCombat(worldId: string, command: DungeonCombatStartCommand): Promise<CombatResult>;
   combatAction(combatId: string, command: CombatCommand): Promise<CombatResult>;
   equipItem(worldId: string, command: EquipItemCommand): Promise<WorldSnapshot>;
   enterDungeon(worldId: string, command: DungeonEnterCommand): Promise<DungeonTransitionResult>;
+  moveInDungeon(worldId: string, command: DungeonMoveCommand): Promise<DungeonTransitionResult>;
+  lootDungeon(worldId: string, command: DungeonLootCommand): Promise<DungeonLootResult>;
   exitDungeon(worldId: string, command: DungeonExitCommand): Promise<DungeonTransitionResult>;
 }
 
@@ -209,10 +219,20 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       request(`/worlds/${encodeURIComponent(worldId)}/dungeons/active`, ActiveDungeonResultSchema),
     getInventory: (worldId) =>
       request(`/worlds/${encodeURIComponent(worldId)}/inventory`, InventoryResultSchema),
+    useItem: (worldId, command) =>
+      request(`/worlds/${encodeURIComponent(worldId)}/inventory/use`, WorldSnapshotSchema, {
+        method: 'POST',
+        body: JSON.stringify(command),
+      }),
     getActiveCombat: (worldId) =>
       request(`/worlds/${encodeURIComponent(worldId)}/combat/active`, ActiveCombatResultSchema),
     startCombat: (worldId, command) =>
       request(`/worlds/${encodeURIComponent(worldId)}/combat/start`, CombatResultSchema, {
+        method: 'POST',
+        body: JSON.stringify(command),
+      }),
+    startDungeonCombat: (worldId, command) =>
+      request(`/worlds/${encodeURIComponent(worldId)}/dungeons/combat/start`, CombatResultSchema, {
         method: 'POST',
         body: JSON.stringify(command),
       }),
@@ -232,6 +252,17 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         DungeonTransitionResultSchema,
         { method: 'POST', body: JSON.stringify(command) },
       ),
+    moveInDungeon: (worldId, command) =>
+      request(
+        `/worlds/${encodeURIComponent(worldId)}/dungeons/move`,
+        DungeonTransitionResultSchema,
+        { method: 'POST', body: JSON.stringify(command) },
+      ),
+    lootDungeon: (worldId, command) =>
+      request(`/worlds/${encodeURIComponent(worldId)}/dungeons/loot`, DungeonLootResultSchema, {
+        method: 'POST',
+        body: JSON.stringify(command),
+      }),
     exitDungeon: (worldId, command) =>
       request(
         `/worlds/${encodeURIComponent(worldId)}/dungeons/exit`,

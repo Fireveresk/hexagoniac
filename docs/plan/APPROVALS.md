@@ -32,4 +32,4 @@
 
 ## Следующий шаг
 
-**M0–M5 закрыты: 61 из 61 задачи (100%), 69,5 из 69,5 агент-дней (100%).** Staging/production-local работают в варианте **Supabase Auth + локальный Postgres**: email-регистрация/логин, авто-refresh, сброс пароля, мир, бой, награда, reload, автоматические бэкапы и restore drill проверены; 204 unit-теста и 27 E2E. Решение зафиксировано в ADR-0014; Supabase Postgres pooler остаётся необязательной production-опцией (IPv4 add-on/direct host).
+**M0–M5 закрыты: 61 из 61 задачи (100%), 69,5 из 69,5 агент-дней (100%).** Staging/production-local работают в варианте **Supabase Auth + локальный Postgres**: email-регистрация/логин, авто-refresh, сброс пароля, мир, бой, награда, reload, автоматические бэкапы и restore drill проверены; 211 unit-теста и 27 E2E. Решение зафиксировано в ADR-0014; Supabase Postgres pooler остаётся необязательной production-опцией (IPv4 add-on/direct host).

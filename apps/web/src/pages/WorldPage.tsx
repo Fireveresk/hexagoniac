@@ -257,6 +257,82 @@ export function WorldPage() {
     }
   }
 
+  async function moveDungeonRoom(roomId: number) {
+    const current = snapshotRef.current;
+    if (!current || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await client.moveInDungeon(current.worldId, {
+        commandId: crypto.randomUUID(),
+        expectedRevision: current.revision,
+        roomId,
+      });
+      apply(result.snapshot);
+      setDungeon(result.dungeon);
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function lootDungeonRoom() {
+    const current = snapshotRef.current;
+    if (!current || !dungeon || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await client.lootDungeon(current.worldId, {
+        commandId: crypto.randomUUID(),
+        expectedRevision: current.revision,
+        roomId: dungeon.currentRoomId,
+      });
+      apply(result.snapshot);
+      setDungeon(result.dungeon);
+      const nextInventory = await client.getInventory(current.worldId).catch(() => null);
+      if (nextInventory) setInventory(nextInventory);
+      setNotice(
+        t('dungeon.lootReward', {
+          gold: result.reward.gold,
+          item: result.reward.items
+            .map((item) => t(`item.${item.itemKey}` as MessageKey))
+            .join(', '),
+        }),
+      );
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function startDungeonFight() {
+    const current = snapshotRef.current;
+    if (!current || !dungeon || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await client.startDungeonCombat(current.worldId, {
+        commandId: crypto.randomUUID(),
+        expectedRevision: current.revision,
+        roomId: dungeon.currentRoomId,
+      });
+      apply(result.snapshot);
+      setCombat(result.combat);
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
   async function startSelectedCombat() {
     const current = snapshotRef.current;
     const event = selectedEvent;
@@ -312,6 +388,13 @@ export function WorldPage() {
     setCombat(null);
     setError(null);
     setNotice(null);
+    const current = snapshotRef.current;
+    if (current && dungeon) {
+      void client
+        .getActiveDungeon(current.worldId)
+        .then((active) => setDungeon(active.dungeon))
+        .catch(() => undefined);
+    }
   }
 
   async function equipFromInventory(itemKey: string) {
@@ -321,6 +404,29 @@ export function WorldPage() {
     setBusy(true);
     try {
       const next = await client.equipItem(current.worldId, {
+        commandId: crypto.randomUUID(),
+        expectedRevision: current.revision,
+        itemKey,
+      });
+      apply(next);
+      const nextInventory = await client.getInventory(current.worldId).catch(() => null);
+      if (nextInventory) setInventory(nextInventory);
+      setError(null);
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function useFromInventory(itemKey: string) {
+    const current = snapshotRef.current;
+    if (!current || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      const next = await client.useItem(current.worldId, {
         commandId: crypto.randomUUID(),
         expectedRevision: current.revision,
         itemKey,
@@ -356,6 +462,10 @@ export function WorldPage() {
       first?.focus();
     }
   }
+
+  const dungeonRoom = dungeon
+    ? dungeon.rooms.find((room) => room.id === dungeon.currentRoomId)
+    : undefined;
 
   if (combat) {
     return (
@@ -443,6 +553,59 @@ export function WorldPage() {
         </button>
       </header>
 
+      {dungeon && dungeonRoom ? (
+        <aside
+          aria-label={t('dungeon.actions')}
+          className="absolute left-4 top-20 z-20 w-[min(20rem,calc(100%-2rem))] space-y-3 rounded-2xl border border-[var(--hr-border)] bg-[var(--hr-surface)] p-4"
+        >
+          <p className="text-sm text-[var(--hr-muted)]">
+            {t('dungeon.roomKind', {
+              kind: t(`dungeon.kind.${dungeonRoom.kind}` as MessageKey),
+            })}
+          </p>
+          <p className="text-sm">{t('dungeon.monsters', { count: dungeonRoom.monsters })}</p>
+          {dungeonRoom.cleared ? (
+            <p className="text-sm text-[var(--hr-accent)]">{t('dungeon.cleared')}</p>
+          ) : null}
+          {dungeonRoom.chestLooted ? (
+            <p className="text-sm text-[var(--hr-accent)]">{t('dungeon.looted')}</p>
+          ) : null}
+          <div className="flex flex-wrap gap-2">
+            {dungeonRoom.connections.map((roomId) => (
+              <button
+                key={roomId}
+                type="button"
+                disabled={busy}
+                onClick={() => void moveDungeonRoom(roomId)}
+                className="rounded-lg border border-[var(--hr-border)] px-3 py-2 text-sm disabled:opacity-50"
+              >
+                {t('dungeon.goTo', { room: roomId + 1 })}
+              </button>
+            ))}
+          </div>
+          {dungeonRoom.kind === 'chest' && !dungeonRoom.chestLooted ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void lootDungeonRoom()}
+              className="w-full rounded-lg bg-[var(--hr-accent)] px-3 py-2 text-sm font-semibold text-[#07101f] disabled:opacity-50"
+            >
+              {t('dungeon.loot')}
+            </button>
+          ) : null}
+          {dungeonRoom.monsters > 0 && !dungeonRoom.cleared ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void startDungeonFight()}
+              className="w-full rounded-lg bg-[var(--hr-accent)] px-3 py-2 text-sm font-semibold text-[#07101f] disabled:opacity-50"
+            >
+              {t('dungeon.fight')}
+            </button>
+          ) : null}
+        </aside>
+      ) : null}
+
       {showInventory ? (
         <aside
           role="dialog"
@@ -471,10 +634,8 @@ export function WorldPage() {
             <ul className="space-y-1 text-sm">
               {inventory.items.map((item) => (
                 <li key={item.itemKey} className="flex items-center justify-between gap-2">
-                  <span className="truncate">{item.itemKey}</span>
-                  <span className="shrink-0 text-xs text-[var(--hr-muted)]">
-                    ×{item.quantity} · {item.rarity}
-                  </span>
+                  <span className="truncate">{t(`item.${item.itemKey}` as MessageKey)}</span>
+                  <span className="shrink-0 text-xs text-[var(--hr-muted)]">×{item.quantity}</span>
                 </li>
               ))}
             </ul>
@@ -490,6 +651,7 @@ export function WorldPage() {
           inventory={inventory}
           busy={busy}
           onEquip={(itemKey) => void equipFromInventory(itemKey)}
+          onUse={(itemKey) => void useFromInventory(itemKey)}
           onClose={() => setShowCharacter(false)}
         />
       ) : null}

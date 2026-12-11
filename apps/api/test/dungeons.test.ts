@@ -27,7 +27,14 @@ interface DungeonResult {
     dungeonId: string;
     active: boolean;
     currentRoomId: number;
-    rooms: Array<{ id: number; kind: string; connections: number[] }>;
+    rooms: Array<{
+      id: number;
+      kind: string;
+      connections: number[];
+      monsters: number;
+      cleared: boolean;
+      chestLooted: boolean;
+    }>;
     entrance: { q: number; r: number };
   };
 }
@@ -89,6 +96,39 @@ function exit(world: Snapshot, commandId = randomUUID()) {
     url: `/worlds/${world.worldId}/dungeons/exit`,
     headers: auth(),
     payload: { commandId, expectedRevision: world.revision },
+  });
+}
+
+function pathTo(
+  rooms: Array<{ id: number; connections: number[] }>,
+  from: number,
+  to: number,
+): number[] {
+  const queue: Array<{ id: number; path: number[] }> = [{ id: from, path: [] }];
+  const visited = new Set<number>([from]);
+  while (queue.length > 0) {
+    const current = queue.shift();
+    if (!current) break;
+    if (current.id === to) return current.path;
+    for (const next of rooms[current.id]?.connections ?? []) {
+      if (visited.has(next)) continue;
+      visited.add(next);
+      queue.push({ id: next, path: [...current.path, next] });
+    }
+  }
+  throw new Error(`нет пути ${from} -> ${to}`);
+}
+
+function move(snapshot: Snapshot, roomId: number) {
+  return app.inject({
+    method: 'POST',
+    url: `/worlds/${snapshot.worldId}/dungeons/move`,
+    headers: auth(),
+    payload: {
+      commandId: randomUUID(),
+      expectedRevision: snapshot.revision,
+      roomId,
+    },
   });
 }
 
@@ -190,5 +230,137 @@ describe('dungeon lifecycle', () => {
     const world = await createWorld();
     const response = await enter(world, 'event:0,0');
     expect(response.statusCode).toBe(422);
+  });
+
+  it('moves only through connected rooms', async () => {
+    const { world, eventId } = await findDungeonWorld();
+    const entered = await enter(world, eventId);
+    const data = entered.json().data as DungeonResult;
+    const target = data.dungeon.rooms[0]?.connections[0];
+    if (target === undefined) throw new Error('нет соединений');
+
+    const moved = await app.inject({
+      method: 'POST',
+      url: `/worlds/${world.worldId}/dungeons/move`,
+      headers: auth(),
+      payload: {
+        commandId: randomUUID(),
+        expectedRevision: data.snapshot.revision,
+        roomId: target,
+      },
+    });
+    expect(moved.statusCode).toBe(200);
+    const movedData = moved.json().data as DungeonResult;
+    expect(movedData.dungeon.currentRoomId).toBe(target);
+    expect(movedData.snapshot.revision).toBe(data.snapshot.revision + 1);
+  });
+
+  it('loots a chest room once and adds the item to inventory', async () => {
+    const { world, eventId } = await findDungeonWorld();
+    const entered = (await enter(world, eventId)).json().data as DungeonResult;
+    const chest = entered.dungeon.rooms.find((room) => room.kind === 'chest');
+    if (!chest) throw new Error('нет комнаты с сундуком');
+
+    let snapshot = entered.snapshot;
+    let dungeon = entered.dungeon;
+    for (const roomId of pathTo(dungeon.rooms, 0, chest.id)) {
+      const moved = await move(snapshot, roomId);
+      expect(moved.statusCode).toBe(200);
+      const data = moved.json().data as DungeonResult;
+      snapshot = data.snapshot;
+      dungeon = data.dungeon;
+    }
+
+    const looted = await app.inject({
+      method: 'POST',
+      url: `/worlds/${world.worldId}/dungeons/loot`,
+      headers: auth(),
+      payload: {
+        commandId: randomUUID(),
+        expectedRevision: snapshot.revision,
+        roomId: chest.id,
+      },
+    });
+    expect(looted.statusCode).toBe(200);
+    const lootData = looted.json().data as DungeonResult & {
+      reward: { gold: number; items: Array<{ itemKey: string }> };
+    };
+    expect(lootData.reward.gold).toBeGreaterThan(0);
+    expect(lootData.reward.items).toHaveLength(1);
+    expect(lootData.dungeon.rooms.find((room) => room.id === chest.id)?.chestLooted).toBe(true);
+
+    const again = await app.inject({
+      method: 'POST',
+      url: `/worlds/${world.worldId}/dungeons/loot`,
+      headers: auth(),
+      payload: {
+        commandId: randomUUID(),
+        expectedRevision: lootData.snapshot.revision,
+        roomId: chest.id,
+      },
+    });
+    expect(again.statusCode).toBe(422);
+  });
+
+  it('clears a monster room after dungeon combat', async () => {
+    const { world, eventId } = await findDungeonWorld();
+    const entered = (await enter(world, eventId)).json().data as DungeonResult;
+    const room = entered.dungeon.rooms.find((item) => item.monsters > 0 && !item.cleared);
+    if (!room) throw new Error('нет комнаты с монстрами');
+
+    let snapshot = entered.snapshot;
+    let dungeon = entered.dungeon;
+    for (const roomId of pathTo(dungeon.rooms, 0, room.id)) {
+      const moved = await move(snapshot, roomId);
+      const data = moved.json().data as DungeonResult;
+      snapshot = data.snapshot;
+      dungeon = data.dungeon;
+    }
+
+    const started = await app.inject({
+      method: 'POST',
+      url: `/worlds/${world.worldId}/dungeons/combat/start`,
+      headers: auth(),
+      payload: {
+        commandId: randomUUID(),
+        expectedRevision: snapshot.revision,
+        roomId: room.id,
+      },
+    });
+    expect(started.statusCode).toBe(200);
+    const combat = started.json().data.combat as {
+      combatId: string;
+      status: string;
+      revision: number;
+      combatants: Array<{ id: string; side: string; hp: number }>;
+    };
+    let current = combat;
+    for (let turn = 0; turn < 30 && current.status === 'actor_turn'; turn += 1) {
+      const target = current.combatants.find((item) => item.side === 'enemy' && item.hp > 0);
+      if (!target) break;
+      const action = await app.inject({
+        method: 'POST',
+        url: `/combat/${current.combatId}/action`,
+        headers: auth(),
+        payload: {
+          commandId: randomUUID(),
+          expectedRevision: current.revision,
+          action: { type: 'attack', targetId: target.id },
+        },
+      });
+      expect(action.statusCode).toBe(200);
+      current = action.json().data.combat as typeof current;
+    }
+    expect(['victory', 'defeat']).toContain(current.status);
+
+    const active = await app.inject({
+      method: 'GET',
+      url: `/worlds/${world.worldId}/dungeons/active`,
+      headers: auth(),
+    });
+    const activeDungeon = active.json().data.dungeon as DungeonResult['dungeon'];
+    if (current.status === 'victory') {
+      expect(activeDungeon.rooms.find((item) => item.id === room.id)?.cleared).toBe(true);
+    }
   });
 });
