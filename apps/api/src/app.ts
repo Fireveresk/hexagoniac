@@ -139,6 +139,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   const app = Fastify({
     bodyLimit: config.bodyLimitBytes,
+    trustProxy: config.nodeEnv === 'production',
     logger:
       options.logger === false
         ? false

@@ -1,4 +1,4 @@
-# Release checklist — v0.1.0
+# Release checklist — v0.1.1
 
 - Дата: 2026-12-11
 - Задачи: `HR-404`, `HR-407`
@@ -36,10 +36,12 @@
 
 1. Обновить версии пакетов и `CHANGELOG.md`.
 2. Собрать артефакты, зафиксировать commit SHA.
-3. Поставить тег `v0.1.0` (сделано локально: коммит `35c9438`, тег `v0.1.0`); для remote — `git push --tags`.
+3. Поставить тег `v0.1.1`; для remote — `git push origin v0.1.1`.
 4. Задеплоить API → миграции → web.
 5. Дымовой сценарий на 5 минут: вход, мир, событие, подземелье, бой, reload.
 6. Проверить health/ready и логи без `seed`/тел запросов.
+7. `node scripts/smoke.mjs https://<staging-host>` — health → auth → мир → ход → инвентарь.
+8. Проверить `docker compose ... ps`: api/web/postgres/backup healthy; backup logs без ошибок.
 
 ## Откат
 
@@ -51,5 +53,5 @@
 ## Известные ограничения
 
 - Staging/production-local проверены (Supabase Auth + локальный Postgres) с автоматическими бэкапами и restore drill. Supabase Postgres pooler — опция при IPv4 add-on/direct host.
-- Git-тег `v0.1.0` опубликован; staging-исправления — в `master` после тега. CI-деплой не настроен.
+- Git-тег `v0.1.0` опубликован; изменения после тега — в `master`, релиз `v0.1.1`. CI на `master` зелёный.
 - PvP, групповые бои, лут сундуков подземелья — после MVP.

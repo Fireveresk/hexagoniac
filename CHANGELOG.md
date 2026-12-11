@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.1 — 2026-12-11
 
 - Staging: Supabase Auth + локальный Postgres; email-вход/регистрация в production-сборке.
 - Auth: авто-refresh access-токена, сброс пароля через Supabase.
