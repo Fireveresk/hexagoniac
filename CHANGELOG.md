@@ -8,7 +8,7 @@
 - CI слушает `master`, добавлены typecheck и сборка Docker-образов.
 - Миграции: выделенный PoolClient, разбиение SQL; исправлены транзакции Supabase pooler.
 - Мир: явный id персонажа и отказ от RETURNING у world_players.
-- Backup/restore drill staging; 189 unit + 27 E2E.
+- Backup/restore drill staging; 204 unit + 27 E2E.
 
 ## v0.1.0 — 2026-12-11
 

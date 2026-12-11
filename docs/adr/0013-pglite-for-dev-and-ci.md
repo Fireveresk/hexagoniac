@@ -1,5 +1,8 @@
 # ADR-0013. PGlite для dev и CI, Supabase Postgres в production
 
+> Production-часть заменена ADR-0014: production использует локальный Postgres
+> с автоматическими бэкапами, Supabase — только Auth. PGlite-часть действует.
+
 - Статус: принято
 - Дата: 2026-12-10
 - Решения: MD-09 (уточнение), MD-19

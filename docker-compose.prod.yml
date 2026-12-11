@@ -33,11 +33,22 @@ services:
       PGDATABASE: hexrealms
       BACKUP_DIR: /backups
       BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_MAX_AGE_MINUTES: ${BACKUP_MAX_AGE_MINUTES:-2880}
       RETENTION_DAYS: ${RETENTION_DAYS:-14}
     volumes:
       - ${BACKUP_HOST_DIR:-./backups}:/backups
       - ./scripts/backup-container.sh:/usr/local/bin/backup:ro
     entrypoint: ['/bin/sh', '/usr/local/bin/backup']
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'find /backups -name "hexrealms-*.dump" -mmin -$${BACKUP_MAX_AGE_MINUTES} | grep -q .',
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 
   api:
     build:

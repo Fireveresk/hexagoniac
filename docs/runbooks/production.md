@@ -31,7 +31,11 @@ docker compose --env-file .env.production -f docker-compose.prod.yml ps
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8080/api/health
 Invoke-RestMethod http://127.0.0.1:8080/api/ready
+node scripts/smoke.mjs http://127.0.0.1:8080
 ```
+
+`smoke.mjs` проходит health → auth → мир → ход → инвентарь. Если `BASE_URL`
+внешний, используйте HTTPS.
 
 Для внешнего доступа поставьте HTTPS-прокси (Caddy/nginx/Traefik) перед web-портом.
 Порт Postgres наружу **не публикуется**.
@@ -56,6 +60,8 @@ Invoke-RestMethod http://127.0.0.1:8080/api/ready
   `BACKUP_INTERVAL_SECONDS` (по умолчанию 86400 = 24 ч);
 - пишет `.dump` и `.dump.sha256` в `BACKUP_HOST_DIR` (по умолчанию `./backups`);
 - удаляет дампы старше `RETENTION_DAYS` (по умолчанию 14);
+- healthcheck проверяет, что последний дамп не старше `BACKUP_MAX_AGE_MINUTES`
+  (по умолчанию 2880 = 48 ч);
 - работает в отдельном контейнере, не блокирует API.
 
 ```powershell

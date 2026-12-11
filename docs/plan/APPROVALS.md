@@ -32,4 +32,4 @@
 
 ## Следующий шаг
 
-**M0–M5 закрыты: 61 из 61 задачи (100%), 69,5 из 69,5 агент-дней (100%).** Staging работает в варианте **Supabase Auth + локальный Postgres**: email-регистрация/логин, мир, бой, награда, reload и backup/restore проверены; 189 unit-тестов и 27 E2E. Отклонение от D-03: Supabase Postgres pooler нестабилен на транзакциях, поэтому staging-БД локальная; production требует IPv4 add-on/direct-подключения или внешнего Postgres.
+**M0–M5 закрыты: 61 из 61 задачи (100%), 69,5 из 69,5 агент-дней (100%).** Staging/production-local работают в варианте **Supabase Auth + локальный Postgres**: email-регистрация/логин, авто-refresh, сброс пароля, мир, бой, награда, reload, автоматические бэкапы и restore drill проверены; 204 unit-теста и 27 E2E. Решение зафиксировано в ADR-0014; Supabase Postgres pooler остаётся необязательной production-опцией (IPv4 add-on/direct host).

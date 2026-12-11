@@ -1,7 +1,7 @@
 # Локальный запуск
 
-- Актуально на: 2026-12-10
-- Статус: M0 в работе; приложения `api` и `web` ещё не созданы.
+- Актуально на: 2026-12-11
+- Статус: MVP закрыт; `apps/api` и `apps/web` работают, production-local стек проверен.
 
 ## Требования
 
@@ -38,13 +38,13 @@ pnpm.cmd run lint         # eslint flat config
 pnpm.cmd run format:check # prettier
 ```
 
-В workspace девять проектов: корень, `@hexrealms/config`, `@hexrealms/game-contracts`, `@hexrealms/game-domain`, `@hexrealms/game-db`, `@hexrealms/game-content`, `@hexrealms/game-renderer`, `@hexrealms/api`, `@hexrealms/web`. `build` собирает пакеты и веб, `test` запускает 93 теста.
+В workspace девять проектов: корень, `@hexrealms/config`, `@hexrealms/game-contracts`, `@hexrealms/game-domain`, `@hexrealms/game-db`, `@hexrealms/game-content`, `@hexrealms/game-renderer`, `@hexrealms/api`, `@hexrealms/web`. `build` собирает пакеты и веб, `test` запускает 204 теста.
 
 В ограниченной песочнице `pnpm install --frozen-lockfile` запускайте с `--ignore-scripts`: postinstall esbuild пытается spawn, который среда блокирует. Lockfile от этого не зависит, а бинарник esbuild уже установлен как optional-зависимость; в CI скрипты выполняются.
 
 ## База данных
 
-Dev и CI используют **PGlite** — Postgres в WASM, без Docker (ADR-0013). Production/staging — Supabase Postgres.
+Dev и CI используют **PGlite** — Postgres в WASM, без Docker (ADR-0013). Staging/production — локальный Postgres 16 (ADR-0014), Supabase только Auth.
 
 ```powershell
 pnpm.cmd exec vitest run packages/game-db/test   # миграции, bytea, уникальные индексы

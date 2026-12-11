@@ -8,7 +8,7 @@
 1. `pnpm install --frozen-lockfile`
 2. `pnpm run build`
 3. `pnpm run typecheck && pnpm run test && pnpm run lint && pnpm run format:check`
-4. `pnpm run test:e2e` (24 теста)
+4. `pnpm run test:e2e` (27 тестов)
 5. `pnpm run balance` (56% / 3 раунда на ровном тире)
 6. `pnpm run perf` (p95 и gzip в бюджете)
 7. `node scripts/render-backlog.mjs --check`
@@ -30,7 +30,7 @@
 4. Прогнать smoke: login → create world → move → event → dungeon → combat → reload.
 5. Проверить CORS и CSP на web-хостинге.
 6. Для production с Supabase Postgres включить IPv4 add-on и использовать direct host `db.<ref>.supabase.co:5432`.
-6. Настроить бэкапы: RPO 24 ч, RTO 4 ч; проверить восстановление на копии.
+7. Настроить автоматические бэкапы (`docker-compose.prod.yml`) и restore drill: RPO 24 ч, RTO 4 ч.
 
 ## Релиз
 
@@ -50,6 +50,6 @@
 
 ## Известные ограничения
 
-- Staging проверен локально (Supabase Auth + локальный Postgres); production Supabase Postgres pooler требует IPv4 add-on/direct host.
+- Staging/production-local проверены (Supabase Auth + локальный Postgres) с автоматическими бэкапами и restore drill. Supabase Postgres pooler — опция при IPv4 add-on/direct host.
 - Git-тег `v0.1.0` опубликован; staging-исправления — в `master` после тега. CI-деплой не настроен.
 - PvP, групповые бои, лут сундуков подземелья — после MVP.

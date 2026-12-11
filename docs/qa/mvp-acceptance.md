@@ -12,7 +12,7 @@
 | 5 | События и подземелья | `events.test.ts` (домен + API), `dungeons.test.ts` (генератор + API), E2E |
 | 6 | PvE-бой до победы/поражения, награды один раз | `game-domain/test/combat.test.ts`, `apps/api/test/combat.test.ts`, `reward_grants` unique |
 | 7 | Прогресс переживает refresh | E2E reload в smoke/journey/combat; `combat_sessions` reconnect |
-| 8 | Desktop/tablet/mobile, без горизонтального скролла | `e2e/tests/responsive.spec.ts`, 24 E2E на трёх проектах |
+| 8 | Desktop/tablet/mobile, без горизонтального скролла | `e2e/tests/responsive.spec.ts`, 27 E2E на трёх проектах |
 
 ## Финальные ворота
 
@@ -41,6 +41,6 @@ pnpm run pack:validate  ✅ 4 пака + реестр
 
 - Лут сундуков внутри подземелья и бой в комнатах — после M3, вместе с M5.
 - Нет PvP и мультиплеера в MVP.
-- Staging работает локально: Supabase Auth + локальный Postgres; email-вход, мир, бой, награда и reload проверены, backup/restore пройден.
-- Production Supabase Postgres через pooler зависает на COMMIT; нужен IPv4 add-on/direct host или внешний Postgres.
-- Git-тег `v0.1.0` опубликован в `Fireveresk/hexagoniac`; staging-изменения — в `master` после тега.
+- Staging/production-local: Supabase Auth + локальный Postgres; email-вход, refresh, сброс пароля, мир, бой, награда и reload проверены; автоматические бэкапы и restore drill пройдены.
+- Supabase Postgres pooler — необязательная опция; при переходе нужен IPv4 add-on/direct host (ADR-0014).
+- Git-тег `v0.1.0` опубликован в `Fireveresk/hexagoniac`; изменения после тега — в `master`. CI на `master` зелёный.

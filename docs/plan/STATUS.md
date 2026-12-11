@@ -42,8 +42,9 @@
 - **A11y:** помимо canvas появился `nav` доступных ходов с кнопками координат; модалки удерживают фокус и закрываются Escape; `aria-live` для лога боя; reduced motion уже отключает анимации.
 - **Производительность:** `pnpm run perf` измеряет p50/p95 и gzip снапшота; p95 11,7 мс, 480 Б gzip — в бюджете. Ограничение: first interactive и 60 fps не измерены (нет Lighthouse/throttling).
 - **Документация:** отчёт приёмки, security/a11y/performance, гайд игрока, онбординг, релизный чеклист и CHANGELOG.
-- **Staging/production-local:** Supabase Auth (ES256 JWKS, регистрация/логин) + локальный Postgres 16. UI входа — email/password, авто-refresh access-токена, сброс пароля через Supabase. Проверено: мир (19 клеток), бой до победы (+7 золота), reload, refresh в браузере, смена пароля, backup/restore (`worlds=1, characters=1, migrations=5`). Production-local: `docker-compose.prod.yml`, автоматический `pg_dump` каждые 24 ч, retention 14 дней, `scripts/restore-drill.ps1`. Runbook — `docs/runbooks/production.md`.
-- **Блокеры:** `HR-404` требует Supabase-проект и staging-домен/хост. `HR-407` закрыт локальным тегом (remote push и деплой — часть `HR-404`).
+- **Staging/production-local:** Supabase Auth (ES256 JWKS, email-регистрация/логин, refresh, recovery) + локальный Postgres 16. Проверено: мир (19 клеток), бой (+7 золота), reload, авто-refresh в браузере, смена пароля, backup/restore (`worlds=1, characters=1, migrations=5`). Production-local: `docker-compose.prod.yml`, `pg_dump` каждые 24 ч, retention 14 дней, healthcheck свежести, `scripts/restore-drill.ps1`; CSP в nginx. Runbook — `docs/runbooks/production.md`.
+- **CI:** GitHub Actions на `master` зелёный: quality (Node 22/24), database migrations, E2E (27), сборка Docker API/web.
+- **Блокеры:** нет для local-варианта. Внешний HTTPS-хост, offsite-бэкапы и uptime-мониторинг остаются эксплуатационными задачами.
 
 ## M3: чек-лист
 
@@ -193,7 +194,7 @@ E2E (требует загруженного Chromium):
 
 ```powershell
 $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $PWD '.playwright-browsers'
-pnpm.cmd run test:e2e      # 6 passed
+pnpm.cmd run test:e2e      # 27 passed
 ```
 
 ## Следующее
@@ -202,7 +203,7 @@ Production-local БД и автоматические бэкапы готовы;
 
 ## Ограничения среды
 
-- Docker недоступен; БД проверяется на PGlite (ADR-0013), staging — на Supabase Postgres.
-- Vite/esbuild и Playwright требуют spawn; локально запускаются с расширенными правами, в CI этого ограничения нет.
+- Docker Desktop установлен; production-local Postgres и backup-сервис проверены.
+- Vite/esbuild и Playwright локально требуют spawn; в CI этого ограничения нет.
 - pnpm — локально через corepack; `node_modules` с `node-linker=hoisted`.
-- Git-репозиторий не инициализирован; GitHub issues не созданы (D-05).
+- GitHub-репозиторий `Fireveresk/hexagoniac`; backlog остаётся файлами (D-05), GitHub issues не импортированы.
