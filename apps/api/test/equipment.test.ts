@@ -63,7 +63,7 @@ async function findEquippable(): Promise<{
   snapshot: Snapshot;
   itemKey: string;
 }> {
-  for (let attempt = 0; attempt < 12; attempt += 1) {
+  for (let attempt = 0; attempt < 60; attempt += 1) {
     const world = await createWorld();
     const cell = world.cells.find((item) => item.eventKind === 'chest' && item.eventId);
     if (!cell?.eventId) continue;

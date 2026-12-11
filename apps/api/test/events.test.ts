@@ -66,7 +66,7 @@ async function createWorld(): Promise<Snapshot> {
 async function findWorldWithEvent(
   accept: (kind: string | undefined) => boolean,
 ): Promise<{ world: Snapshot; cell: SnapshotCell }> {
-  for (let attempt = 0; attempt < 25; attempt += 1) {
+  for (let attempt = 0; attempt < 80; attempt += 1) {
     const world = await createWorld();
     const cell = world.cells.find((item) => item.eventId && accept(item.eventKind));
     if (cell) return { world, cell };
