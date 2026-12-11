@@ -115,8 +115,9 @@ describe('combat sessions', () => {
     expect(result.combat.status).toBe('actor_turn');
     expect(result.combat.revision).toBe(0);
 
+    const source = world.cells.find((cell) => cell.eventId === eventId);
     const eventCell = result.snapshot.cells.find(
-      (item) => item.coord.q === world.cells.find((cell) => cell.eventId === eventId)?.coord.q,
+      (item) => item.coord.q === source?.coord.q && item.coord.r === source?.coord.r,
     );
     expect(eventCell?.eventId).toBeUndefined();
   });
