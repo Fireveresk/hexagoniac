@@ -25,7 +25,8 @@ async function login(page: Page): Promise<void> {
 
 async function createBattleWorld(page: Page): Promise<{ worldId: string; eventId: string }> {
   return page.evaluate(async () => {
-    const token = localStorage.getItem('hexrealms.auth.token');
+    const raw = localStorage.getItem('hexrealms.auth.session');
+    const token = raw ? (JSON.parse(raw) as { accessToken: string }).accessToken : null;
     for (let attempt = 0; attempt < 40; attempt += 1) {
       const response = await fetch('/api/worlds', {
         method: 'POST',

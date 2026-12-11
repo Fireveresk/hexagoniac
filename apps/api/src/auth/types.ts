@@ -18,7 +18,8 @@ export interface AuthSessionResult {
   readonly expiresInSeconds: number;
 }
 
-export type AuthFailureReason = 'invalid_credentials' | 'email_taken' | 'invalid_token';
+export type AuthFailureReason =
+  'invalid_credentials' | 'email_taken' | 'invalid_token' | 'invalid_request';
 
 /** Ожидаемая ошибка IdP: маршруты API отображают её в машинный код конверта. */
 export class AuthFailure extends Error {
@@ -41,6 +42,8 @@ export interface AuthPort {
   signUp?(input: { email: string; password: string }): Promise<AuthSessionResult>;
   signIn?(input: { email: string; password: string }): Promise<AuthSessionResult>;
   refresh?(refreshToken: string): Promise<AuthSessionResult>;
+  recover?(email: string, redirectTo?: string): Promise<void>;
+  updatePassword?(accessToken: string, password: string): Promise<void>;
   signOut?(accessToken: string): Promise<void>;
   /** Только локальный адаптер: выпуск токена для dev/CI. В production недоступен. */
   issueDevToken?(subject: string): Promise<string>;

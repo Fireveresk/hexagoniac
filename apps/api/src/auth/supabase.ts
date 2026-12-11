@@ -112,6 +112,28 @@ export function createSupabaseAuth(options: SupabaseAuthOptions): AuthPort {
     return toSession(body);
   }
 
+  async function recover(email: string, redirectTo?: string): Promise<void> {
+    const response = await fetchImpl(`${issuer}/recover`, {
+      method: 'POST',
+      headers: headers(),
+      body: JSON.stringify({ email, ...(redirectTo ? { redirect_to: redirectTo } : {}) }),
+    });
+    if (!response.ok) {
+      throw new AuthFailure('invalid_request', 'Не удалось отправить письмо восстановления');
+    }
+  }
+
+  async function updatePassword(accessToken: string, password: string): Promise<void> {
+    const response = await fetchImpl(`${issuer}/user`, {
+      method: 'PUT',
+      headers: headers({ authorization: `Bearer ${accessToken}` }),
+      body: JSON.stringify({ password }),
+    });
+    if (!response.ok) {
+      throw new AuthFailure('invalid_token', 'Не удалось изменить пароль');
+    }
+  }
+
   async function signOut(accessToken: string): Promise<void> {
     const response = await fetchImpl(`${issuer}/logout`, {
       method: 'POST',
@@ -122,5 +144,15 @@ export function createSupabaseAuth(options: SupabaseAuthOptions): AuthPort {
     }
   }
 
-  return { mode: 'supabase', verify, jwks, signUp, signIn, refresh, signOut };
+  return {
+    mode: 'supabase',
+    verify,
+    jwks,
+    signUp,
+    signIn,
+    refresh,
+    recover,
+    updatePassword,
+    signOut,
+  };
 }

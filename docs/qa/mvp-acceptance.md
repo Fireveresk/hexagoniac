@@ -18,7 +18,7 @@
 
 ```text
 pnpm run typecheck      ✅
-pnpm run test           ✅ 189 тестов
+pnpm run test           ✅ 204 теста
 pnpm run lint           ✅
 pnpm run format:check   ✅
 pnpm run build          ✅

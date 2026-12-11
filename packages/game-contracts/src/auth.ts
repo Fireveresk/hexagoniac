@@ -31,6 +31,22 @@ export const RefreshCommandSchema = z
 
 export type RefreshCommand = z.infer<typeof RefreshCommandSchema>;
 
+export const RecoverCommandSchema = z
+  .object({
+    email: EmailSchema,
+  })
+  .strict();
+
+export type RecoverCommand = z.infer<typeof RecoverCommandSchema>;
+
+export const UpdatePasswordCommandSchema = z
+  .object({
+    password: PasswordSchema,
+  })
+  .strict();
+
+export type UpdatePasswordCommand = z.infer<typeof UpdatePasswordCommandSchema>;
+
 export const AuthSessionSchema = z
   .object({
     accessToken: z.string().min(1),

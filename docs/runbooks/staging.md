@@ -45,7 +45,8 @@ curl http://localhost:8088/api/ready
 1. Создать проект; выбрать регион ближе к staging.
 2. Settings → API: включить **asymmetric JWT signing keys** (ECC/RSA).
    Legacy HS256 secret не подойдёт: API проверяет JWKS.
-3. Auth → URL Configuration: добавить staging redirect URL.
+3. Auth → URL Configuration: добавить staging URL и `/reset-password`; для писем
+   восстановления настроить SMTP.
 4. Database не используется: игровая БД локальная. Supabase Postgres pooler
    оставлен как production-опция (IPv4 add-on/direct host).
 

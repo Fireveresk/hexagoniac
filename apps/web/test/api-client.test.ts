@@ -100,4 +100,64 @@ describe('api client', () => {
     await expect(failure).resolves.toBeInstanceOf(ApiClientError);
     await expect(failure).resolves.toMatchObject({ code: 'NETWORK', status: 0 });
   });
+
+  it('refreshes a session without sending the old access token', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () =>
+      jsonResponse(
+        ok({
+          accessToken: 'new-access',
+          refreshToken: 'new-refresh',
+          tokenType: 'Bearer',
+          expiresInSeconds: 3600,
+        }),
+      ),
+    );
+    const client = createApiClient({
+      baseUrl: 'http://api',
+      getToken: () => 'old-access',
+      fetchImpl,
+    });
+
+    await expect(client.refresh('old-refresh')).resolves.toMatchObject({
+      accessToken: 'new-access',
+      refreshToken: 'new-refresh',
+    });
+    const call = fetchImpl.mock.calls[0];
+    if (!call) throw new Error('fetch не был вызван');
+    expect(call[1]?.body).toBe(JSON.stringify({ refreshToken: 'old-refresh' }));
+    expect((call[1]?.headers as Headers).get('authorization')).toBeNull();
+  });
+
+  it('uses an explicit recovery token for password update', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => jsonResponse(ok({ updated: true })));
+    const client = createApiClient({ baseUrl: 'http://api', fetchImpl });
+
+    await expect(client.updatePassword('new-password-123', 'recovery-token')).resolves.toEqual({
+      updated: true,
+    });
+    const call = fetchImpl.mock.calls[0];
+    if (!call) throw new Error('fetch не был вызван');
+    expect(call[0]).toBe('http://api/auth/password');
+    expect((call[1]?.headers as Headers).get('authorization')).toBe('Bearer recovery-token');
+    expect(call[1]?.body).toBe(JSON.stringify({ password: 'new-password-123' }));
+  });
+
+  it('requests a recovery email and logs out with the bearer token', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async (input) => {
+      if (String(input).endsWith('/auth/recover')) return jsonResponse(ok({ sent: true }));
+      return jsonResponse(ok({ accepted: true }));
+    });
+    const client = createApiClient({
+      baseUrl: 'http://api',
+      getToken: () => 'stored-token',
+      fetchImpl,
+    });
+
+    await expect(client.recover('player@example.com')).resolves.toEqual({ sent: true });
+    await expect(client.logout()).resolves.toBeUndefined();
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    const logoutCall = fetchImpl.mock.calls[1];
+    if (!logoutCall) throw new Error('logout не вызван');
+    expect((logoutCall[1]?.headers as Headers).get('authorization')).toBe('Bearer stored-token');
+  });
 });

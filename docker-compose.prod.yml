@@ -56,6 +56,7 @@ services:
       DATABASE_URL: postgresql://hexrealms:${POSTGRES_PASSWORD}@postgres:5432/hexrealms
       SUPABASE_URL: ${SUPABASE_URL:?Задайте SUPABASE_URL}
       SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:?Задайте SUPABASE_ANON_KEY}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:8080}
       THEME_DIR: /app/content/themes/default
       SCENARIO_DIR: /app/content/scenarios/default
       PACK_REGISTRY: /app/content/registry.json

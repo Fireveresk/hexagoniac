@@ -11,6 +11,7 @@ const envSchema = z.object({
   AUTH_MODE: z.enum(AUTH_MODES).default('local'),
   SUPABASE_URL: z.string().min(1).optional(),
   SUPABASE_ANON_KEY: z.string().min(1).optional(),
+  PUBLIC_APP_URL: z.string().url().optional(),
   DATABASE_URL: z.string().min(1).optional(),
   DATABASE_DIR: z.string().min(1).default('.data/pglite'),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
@@ -29,6 +30,7 @@ export interface AppConfig {
   readonly authMode: AuthMode;
   readonly supabaseUrl?: string;
   readonly supabaseAnonKey?: string;
+  readonly publicAppUrl?: string;
   readonly databaseUrl?: string;
   readonly databaseDir: string;
   readonly rateLimitMax: number;
@@ -54,6 +56,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     AUTH_MODE,
     SUPABASE_URL,
     SUPABASE_ANON_KEY,
+    PUBLIC_APP_URL,
     DATABASE_URL,
     DATABASE_DIR,
     RATE_LIMIT_MAX,
@@ -85,6 +88,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     authMode: AUTH_MODE,
     ...(SUPABASE_URL ? { supabaseUrl: SUPABASE_URL } : {}),
     ...(SUPABASE_ANON_KEY ? { supabaseAnonKey: SUPABASE_ANON_KEY } : {}),
+    ...(PUBLIC_APP_URL ? { publicAppUrl: PUBLIC_APP_URL } : {}),
     ...(DATABASE_URL ? { databaseUrl: DATABASE_URL } : {}),
     databaseDir: DATABASE_DIR,
     rateLimitMax: RATE_LIMIT_MAX,

@@ -3,7 +3,7 @@
 - Дата: 2026-12-11
 - Веха: **M4 — Hardening & RC** — **закрыта**
 - Прогресс M4: **7 из 7 задач**
-- Тесты: **189** unit/integration + **27** E2E (desktop, tablet, mobile)
+- Тесты: **204** unit/integration + **27** E2E (desktop, tablet, mobile)
 - Общий прогресс бэклога: **61 из 61 задачи (100%)**, **69,5 из 69,5 агент-дней (100%)**
 
 ## M5: чек-лист
@@ -42,7 +42,7 @@
 - **A11y:** помимо canvas появился `nav` доступных ходов с кнопками координат; модалки удерживают фокус и закрываются Escape; `aria-live` для лога боя; reduced motion уже отключает анимации.
 - **Производительность:** `pnpm run perf` измеряет p50/p95 и gzip снапшота; p95 11,7 мс, 480 Б gzip — в бюджете. Ограничение: first interactive и 60 fps не измерены (нет Lighthouse/throttling).
 - **Документация:** отчёт приёмки, security/a11y/performance, гайд игрока, онбординг, релизный чеклист и CHANGELOG.
-- **Staging/production-local:** Supabase Auth (ES256 JWKS, регистрация/логин) + локальный Postgres 16. UI входа — email/password. Проверено: мир (19 клеток), бой до победы (+7 золота), reload, backup/restore (`worlds=1, characters=1, migrations=5`). Production-local: `docker-compose.prod.yml`, автоматический `pg_dump` каждые 24 ч, retention 14 дней, `scripts/restore-drill.ps1`. Runbook — `docs/runbooks/production.md`.
+- **Staging/production-local:** Supabase Auth (ES256 JWKS, регистрация/логин) + локальный Postgres 16. UI входа — email/password, авто-refresh access-токена, сброс пароля через Supabase. Проверено: мир (19 клеток), бой до победы (+7 золота), reload, refresh в браузере, смена пароля, backup/restore (`worlds=1, characters=1, migrations=5`). Production-local: `docker-compose.prod.yml`, автоматический `pg_dump` каждые 24 ч, retention 14 дней, `scripts/restore-drill.ps1`. Runbook — `docs/runbooks/production.md`.
 - **Блокеры:** `HR-404` требует Supabase-проект и staging-домен/хост. `HR-407` закрыт локальным тегом (remote push и деплой — часть `HR-404`).
 
 ## M3: чек-лист
@@ -198,7 +198,7 @@ pnpm.cmd run test:e2e      # 6 passed
 
 ## Следующее
 
-Production-local БД и автоматические бэкапы готовы. Далее: CI/CD, refresh-токены/password reset, quality и технические долги.
+Production-local БД и автоматические бэкапы готовы; refresh-токены и сброс пароля реализованы. Далее: CI-прогон, quality и технические долги.
 
 ## Ограничения среды
 

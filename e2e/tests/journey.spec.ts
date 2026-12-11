@@ -31,7 +31,8 @@ async function createWorldWith(
   return page.evaluate(async (wanted) => {
     const accept = (kind: string | undefined) =>
       wanted === 'chest' ? kind === 'chest' || kind === 'treasure' : kind === 'dungeon_entrance';
-    const token = localStorage.getItem('hexrealms.auth.token');
+    const raw = localStorage.getItem('hexrealms.auth.session');
+    const token = raw ? (JSON.parse(raw) as { accessToken: string }).accessToken : null;
     for (let attempt = 0; attempt < 40; attempt += 1) {
       const response = await fetch('/api/worlds', {
         method: 'POST',

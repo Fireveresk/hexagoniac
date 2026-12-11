@@ -13,8 +13,10 @@ import {
   LoginCommandSchema,
   MoveCommandSchema,
   PROTOCOL_VERSION,
+  RecoverCommandSchema,
   RefreshCommandSchema,
   RegisterCommandSchema,
+  UpdatePasswordCommandSchema,
   UUID_PATTERN,
   WORLDGEN_VERSION,
 } from '@hexrealms/game-contracts';
@@ -92,6 +94,9 @@ function authError(error: unknown): ApiError {
     if (error.reason === 'email_taken') return new ApiError('EMAIL_TAKEN', 409, error.message);
     if (error.reason === 'invalid_credentials') {
       return new ApiError('INVALID_CREDENTIALS', 401, error.message);
+    }
+    if (error.reason === 'invalid_request') {
+      return new ApiError('VALIDATION_FAILED', 422, error.message);
     }
     return new ApiError('AUTH_REQUIRED', 401, error.message);
   }
@@ -296,6 +301,49 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       } catch (error) {
         throw authError(error);
       }
+    });
+  }
+
+  if (auth.recover) {
+    const recover = auth.recover.bind(auth);
+    app.post('/auth/recover', async (request, reply) => {
+      if (!authLimiter.consume(request.ip)) {
+        reply.header('retry-after', '60');
+        throw new ApiError('RATE_LIMITED', 429, 'Слишком много попыток восстановления');
+      }
+      const parsed = RecoverCommandSchema.safeParse(request.body);
+      if (!parsed.success) throw validationError(parsed.error);
+      try {
+        await recover(
+          parsed.data.email,
+          config.publicAppUrl
+            ? `${config.publicAppUrl.replace(/\/+$/, '')}/reset-password`
+            : undefined,
+        );
+      } catch (error) {
+        // Не раскрываем, зарегистрирована ли почта.
+        request.log.warn({ err: error }, 'recover request failed');
+      }
+      return sendOk(reply, request.id, { sent: true as const });
+    });
+  }
+
+  if (auth.updatePassword) {
+    const updatePassword = auth.updatePassword.bind(auth);
+    app.post('/auth/password', authed, async (request, reply) => {
+      if (!authLimiter.consume(request.ip)) {
+        reply.header('retry-after', '60');
+        throw new ApiError('RATE_LIMITED', 429, 'Слишком много попыток смены пароля');
+      }
+      const parsed = UpdatePasswordCommandSchema.safeParse(request.body);
+      if (!parsed.success) throw validationError(parsed.error);
+      const token = readBearerToken(request.headers.authorization);
+      try {
+        await updatePassword(token, parsed.data.password);
+      } catch (error) {
+        throw authError(error);
+      }
+      return sendOk(reply, request.id, { updated: true as const });
     });
   }
 

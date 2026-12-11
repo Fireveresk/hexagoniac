@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { t } from './i18n/translator';
 import { LoginPage } from './pages/LoginPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { WorldsPage } from './pages/WorldsPage';
 import { useSession } from './session/SessionProvider';
 
@@ -30,6 +31,7 @@ export function App() {
       >
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route element={<ProtectedRoute />}>
             <Route path="/worlds" element={<WorldsPage />} />
             <Route path="/world/:worldId" element={<WorldPage />} />

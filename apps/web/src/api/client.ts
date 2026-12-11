@@ -33,6 +33,7 @@ import {
   WorldSnapshotSchema,
 } from '@hexrealms/game-contracts';
 import type { ZodType } from 'zod';
+import { z } from 'zod';
 
 import { env } from '../env';
 
@@ -70,6 +71,10 @@ export interface ApiClient {
   devLogin(sub: string): Promise<{ token: string; tokenType: 'Bearer'; expiresInSeconds: number }>;
   register(email: string, password: string): Promise<AuthSession>;
   login(email: string, password: string): Promise<AuthSession>;
+  refresh(refreshToken: string): Promise<AuthSession>;
+  recover(email: string): Promise<{ sent: true }>;
+  updatePassword(password: string, accessToken?: string): Promise<{ updated: true }>;
+  logout(): Promise<void>;
   createWorld(commandId: string): Promise<WorldSnapshot>;
   listWorlds(): Promise<WorldListResult>;
   getWorld(worldId: string): Promise<WorldSnapshot>;
@@ -92,13 +97,21 @@ export interface ApiClient {
 export function createApiClient(options: ApiClientOptions): ApiClient {
   const fetchImpl = options.fetchImpl ?? fetch;
   const baseUrl = options.baseUrl.replace(/\/+$/, '');
+  const sentSchema = z.object({ sent: z.literal(true) }).strict();
+  const updatedSchema = z.object({ updated: z.literal(true) }).strict();
+  const acceptedSchema = z.object({ accepted: z.literal(true) }).strict();
 
-  async function request<T>(path: string, schema: ZodType<T>, init?: RequestInit): Promise<T> {
+  async function request<T>(
+    path: string,
+    schema: ZodType<T>,
+    init?: RequestInit,
+    tokenOverride?: string | null,
+  ): Promise<T> {
     const headers = new Headers(init?.headers);
     headers.set('accept', 'application/json');
     if (init?.body !== undefined) headers.set('content-type', 'application/json');
 
-    const token = options.getToken?.() ?? null;
+    const token = tokenOverride !== undefined ? tokenOverride : (options.getToken?.() ?? null);
     if (token) headers.set('authorization', `Bearer ${token}`);
 
     let response: Response;
@@ -148,6 +161,31 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         method: 'POST',
         body: JSON.stringify({ email, password }),
       }),
+    refresh: (refreshToken) =>
+      request(
+        '/auth/refresh',
+        AuthSessionSchema,
+        {
+          method: 'POST',
+          body: JSON.stringify({ refreshToken }),
+        },
+        null,
+      ),
+    recover: (email) =>
+      request('/auth/recover', sentSchema, {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      }),
+    updatePassword: (password, accessToken) =>
+      request(
+        '/auth/password',
+        updatedSchema,
+        { method: 'POST', body: JSON.stringify({ password }) },
+        accessToken,
+      ),
+    logout: async () => {
+      await request('/auth/logout', acceptedSchema, { method: 'POST' });
+    },
     createWorld: (commandId: string) =>
       request('/worlds', WorldSnapshotSchema, {
         method: 'POST',

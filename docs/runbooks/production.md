@@ -36,7 +36,19 @@ Invoke-RestMethod http://127.0.0.1:8080/api/ready
 Для внешнего доступа поставьте HTTPS-прокси (Caddy/nginx/Traefik) перед web-портом.
 Порт Postgres наружу **не публикуется**.
 
-## 3. Автоматические бэкапы
+## 3. Auth: refresh и сброс пароля
+
+- Access token живёт ~1 ч; web автоматически обновляет его по refresh-токену за 60 с до истечения.
+- «Забыли пароль?» на странице входа отправляет письмо Supabase.
+- В Supabase Auth → URL Configuration добавьте:
+  - `PUBLIC_APP_URL` (например `http://localhost:8080`);
+  - redirect `${PUBLIC_APP_URL}/reset-password`.
+- Для реальной доставки писем настройте SMTP в Supabase Auth; без него recover
+  вернёт `sent: true`, но письмо не придёт.
+- Supabase recovery-link должен использовать implicit flow (access_token в hash).
+  Страница `/reset-password` читает `access_token` из hash.
+
+## 4. Автоматические бэкапы
 
 Сервис `backup`:
 
@@ -63,7 +75,7 @@ Get-ChildItem backups\*.dump | Sort-Object LastWriteTime | Select-Object -Last 1
 Get-Content (Get-ChildItem backups\*.dump.sha256 | Sort-Object LastWriteTime | Select-Object -Last 1)
 ```
 
-## 4. Restore drill
+## 5. Restore drill
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\restore-drill.ps1
@@ -85,7 +97,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\restore-drill.ps1 
 Восстановление **боевой** БД — только осознанно и после отдельного бэкапа;
 `scripts/restore.sh` оставлен для этого сценария.
 
-## 5. Offsite и retention
+## 6. Offsite и retention
 
 `BACKUP_HOST_DIR` по умолчанию на том же диске. Для реальной защиты:
 
@@ -97,7 +109,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\restore-drill.ps1 
 
 RPO = интервал бэкапа (24 ч), RTO ≈ 4 ч. PITR нет: это цена локального Postgres.
 
-## 6. Обновление
+## 7. Обновление
 
 ```powershell
 # 1. Свежий бэкап
@@ -113,7 +125,7 @@ Invoke-RestMethod http://127.0.0.1:8080/api/health
 Миграции применяются API при старте. Перед обновлением с миграциями — бэкап
 обязателен.
 
-## 7. Ограничения
+## 8. Ограничения
 
 - Один хост: диск/хост — единая точка отказа.
 - Нет PITR и реплики.
