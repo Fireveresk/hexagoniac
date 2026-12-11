@@ -103,6 +103,8 @@
   "enemy.rat": "Rat",
   "enemy.goblin": "Goblin",
   "enemy.ogre": "Ogre",
+  "enemy.wolf": "Wolf",
+  "enemy.troll": "Troll",
   "combat.fight": "Fight",
   "combat.fightPrompt": "The enemy is waiting.",
   "inventory.title": "Inventory",
@@ -129,6 +131,9 @@
   "item.iron-sword": "Iron sword",
   "item.leather-armor": "Leather armor",
   "item.healing-herb": "Healing herb",
+  "item.steel-sword": "Steel sword",
+  "item.chainmail": "Chainmail",
+  "item.greater-healing-herb": "Greater healing herb",
   "common.back": "Back",
   "common.loading": "Loading…"
 }

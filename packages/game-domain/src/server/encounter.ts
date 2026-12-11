@@ -44,6 +44,26 @@ export const BESTIARY: readonly EnemyTemplate[] = [
     xpReward: 40,
     goldReward: 25,
   },
+  {
+    key: 'wolf',
+    name: 'Волк',
+    maxHp: 16,
+    attack: 2,
+    defense: 1,
+    speed: 6,
+    xpReward: 28,
+    goldReward: 14,
+  },
+  {
+    key: 'troll',
+    name: 'Тролль',
+    maxHp: 30,
+    attack: 2,
+    defense: 2,
+    speed: 3,
+    xpReward: 60,
+    goldReward: 35,
+  },
 ];
 
 export interface EncounterOptions {
@@ -66,16 +86,18 @@ export function createEncounter(
   const rng = createStream(seed, worldgenVersion, 'combat', `encounter:${eventKey}`);
   // MVP: один враг на событие. Группы и баланс — HR-309.
   const count = 1;
-  const pool = rng.shuffle(BESTIARY);
-  const enemies: CombatantInput[] = [];
   const tier = Math.max(1, options.tier ?? 1);
+  const available =
+    options.boss || tier > 1 ? BESTIARY : BESTIARY.filter((enemy) => enemy.key !== 'troll');
+  const pool = rng.shuffle(available);
+  const enemies: CombatantInput[] = [];
 
   for (let index = 0; index < count; index += 1) {
     const template = options.boss
       ? [...BESTIARY].sort((a, b) => b.maxHp - a.maxHp)[0]
       : pool[index % pool.length];
     if (!template) break;
-    const bossScale = options.boss ? 1.1 : 1;
+    const bossScale = options.boss ? 0.8 : 1;
     enemies.push({
       id: `${template.key}-${index + 1}`,
       name: template.name,

@@ -103,6 +103,8 @@
   "enemy.rat": "Крыса",
   "enemy.goblin": "Гоблин",
   "enemy.ogre": "Огр",
+  "enemy.wolf": "Волк",
+  "enemy.troll": "Тролль",
   "combat.fight": "В бой",
   "combat.fightPrompt": "Противник уже ждёт.",
   "inventory.title": "Инвентарь",
@@ -129,6 +131,9 @@
   "item.iron-sword": "Железный меч",
   "item.leather-armor": "Кожаная броня",
   "item.healing-herb": "Лечебная трава",
+  "item.steel-sword": "Стальной меч",
+  "item.chainmail": "Кольчуга",
+  "item.greater-healing-herb": "Большая лечебная трава",
   "common.back": "Назад",
   "common.loading": "Загрузка…"
 }

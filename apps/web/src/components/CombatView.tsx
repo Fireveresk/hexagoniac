@@ -8,6 +8,8 @@ const ENEMY_NAME_KEYS: Record<string, MessageKey> = {
   Крыса: 'enemy.rat',
   Гоблин: 'enemy.goblin',
   Огр: 'enemy.ogre',
+  Волк: 'enemy.wolf',
+  Тролль: 'enemy.troll',
 };
 
 function displayName(name: string): string {

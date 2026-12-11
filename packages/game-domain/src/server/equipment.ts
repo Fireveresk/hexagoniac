@@ -6,10 +6,12 @@ export interface EquipmentBonus {
   readonly speed?: number;
 }
 
-/** MVP-экипировка: предметы из сундуков. */
+/** Экипировка из сундуков. */
 export const EQUIPMENT: Readonly<Record<string, EquipmentBonus>> = {
   'iron-sword': { attack: 1 },
+  'steel-sword': { attack: 2 },
   'leather-armor': { defense: 1 },
+  chainmail: { defense: 2 },
 };
 
 export function isEquippable(itemKey: string): boolean {

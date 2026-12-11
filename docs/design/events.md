@@ -37,7 +37,7 @@
 | Тип | Награда | Статус |
 |---|---|---|
 | `treasure` | золото 10–25 | ✅ `HR-203` |
-| `chest` | золото 5–15 + предмет (`iron-sword`, `healing-herb`, `leather-armor`) | ✅ `HR-203` |
+| `chest` | золото 5–15 + предмет (`iron-sword`, `steel-sword`, `leather-armor`, `chainmail`, `healing-herb`, `greater-healing-herb`) | ✅ `HR-203` |
 | `dungeon_entrance` | переход в подземелье | `EVENT_UNAVAILABLE` до `HR-205` |
 | `battle` | бой, затем XP/золото | `EVENT_UNAVAILABLE` до `HR-301` |
 

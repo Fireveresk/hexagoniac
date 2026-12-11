@@ -67,7 +67,7 @@ async function findHerbAndBattle(): Promise<{
       items: Array<{ itemKey: string }>;
     };
     const itemKey = reward.items[0]?.itemKey;
-    if (itemKey === 'healing-herb') {
+    if (itemKey === 'healing-herb' || itemKey === 'greater-healing-herb') {
       return {
         world: resolved.json().data.snapshot as Snapshot,
         itemKey,

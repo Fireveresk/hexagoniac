@@ -418,8 +418,18 @@ export async function moveInWorld(
 }
 
 const EVENT_ID_PATTERN = /^event:(-?\d+),(-?\d+)$/;
-const CHEST_ITEMS = ['iron-sword', 'healing-herb', 'leather-armor'] as const;
-const HEALING_HERB_HEAL = 8;
+const CHEST_ITEMS = [
+  'iron-sword',
+  'steel-sword',
+  'leather-armor',
+  'chainmail',
+  'healing-herb',
+  'greater-healing-herb',
+] as const;
+const ITEM_HEAL: Readonly<Record<string, number>> = {
+  'healing-herb': 8,
+  'greater-healing-herb': 16,
+};
 
 function parseEventId(eventId: string): { q: number; r: number } {
   const match = EVENT_ID_PATTERN.exec(eventId);
@@ -1168,7 +1178,7 @@ export async function useItem(
       .for('update');
     if (!character) throw new ApiError('INTERNAL', 500, 'Персонаж не найден');
 
-    if (command.itemKey !== 'healing-herb') {
+    if (!(command.itemKey in ITEM_HEAL)) {
       throw new ApiError('VALIDATION_FAILED', 422, 'Этот предмет нельзя использовать');
     }
     if (character.hp >= character.maxHp) {
@@ -1198,7 +1208,7 @@ export async function useItem(
         .where(eq(inventoryItems.id, item.id));
     }
 
-    const hp = Math.min(character.maxHp, character.hp + HEALING_HERB_HEAL);
+    const hp = Math.min(character.maxHp, character.hp + (ITEM_HEAL[command.itemKey] ?? 0));
     await t.update(characters).set({ hp }).where(eq(characters.id, character.id));
 
     const revision = world.revision + 1;
