@@ -59,5 +59,5 @@ direct host не включён, IPv6 из локального Docker недо�
 ## Проверка
 
 - `docker-compose.prod.yml` + `backup` сервис.
-- `scripts/restore-drill.ps1`: `worlds=1, characters=1, migrations=5`.
+- `scripts/restore-drill.ps1`: `worlds=3, characters=3, migrations=5`.
 - `docs/runbooks/production.md`.
