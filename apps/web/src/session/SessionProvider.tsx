@@ -16,6 +16,8 @@ export interface SessionContextValue {
   readonly status: 'anonymous' | 'authenticated';
   readonly client: ApiClient;
   signInDev(sub: string): Promise<void>;
+  signIn(email: string, password: string): Promise<void>;
+  signUp(email: string, password: string): Promise<void>;
   signOut(): void;
 }
 
@@ -46,6 +48,22 @@ export function SessionProvider({ children, store }: { children: ReactNode; stor
     [client, persist],
   );
 
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      const result = await client.login(email, password);
+      persist(result.accessToken);
+    },
+    [client, persist],
+  );
+
+  const signUp = useCallback(
+    async (email: string, password: string) => {
+      const result = await client.register(email, password);
+      persist(result.accessToken);
+    },
+    [client, persist],
+  );
+
   const signOut = useCallback(() => persist(null), [persist]);
 
   const value = useMemo<SessionContextValue>(
@@ -54,9 +72,11 @@ export function SessionProvider({ children, store }: { children: ReactNode; stor
       status: token ? 'authenticated' : 'anonymous',
       client,
       signInDev,
+      signIn,
+      signUp,
       signOut,
     }),
-    [token, client, signInDev, signOut],
+    [token, client, signInDev, signIn, signUp, signOut],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

@@ -1,10 +1,10 @@
 # Статус реализации
 
 - Дата: 2026-12-11
-- Веха: **M4 — Hardening & RC** (M0–M3, M5 закрыты)
-- Прогресс M4: **6 из 7 задач**
-- Тесты: **186** unit/integration + **27** E2E (desktop, tablet, mobile)
-- Общий прогресс бэклога: **60 из 61 задачи (98,4%)**, **68 из 69,5 агент-дней (97,8%)**
+- Веха: **M4 — Hardening & RC** — **закрыта**
+- Прогресс M4: **7 из 7 задач**
+- Тесты: **189** unit/integration + **27** E2E (desktop, tablet, mobile)
+- Общий прогресс бэклога: **61 из 61 задачи (100%)**, **69,5 из 69,5 агент-дней (100%)**
 
 ## M5: чек-лист
 
@@ -31,7 +31,7 @@
 | HR-401 приёмка MVP | ✅ | `docs/qa/mvp-acceptance.md`: 8 критериев с доказательствами |
 | HR-402 security review | ✅ | `security.test.ts` (5 тестов), лимит тела, authz-матрица; `docs/qa/security-review.md` |
 | HR-403 a11y-аудит | ✅ | клавиатурные ходы, focus trap, reduced motion; `docs/qa/a11y.md` |
-| HR-404 staging и бэкапы | ⏳ | Docker-образы и compose собраны, nginx и Postgres restore drill проверены; нужен Supabase-проект и staging-хост |
+| HR-404 staging и бэкапы | ✅ | staging: Supabase Auth + локальный Postgres; compose/nginx/образы, backup+restore drill (`worlds=2, characters=2, migrations=5`) |
 | HR-405 перф-бюджеты | ✅ | `pnpm run perf`: p95 11,7 мс, gzip 480 Б; `docs/qa/performance.md` |
 | HR-406 документация | ✅ | `docs/player/how-to-play.md`, `docs/onboarding.md`, `docs/runbooks/release.md` |
 | HR-407 релиз v0.1.0 | ✅ | коммит `35c9438`, тег `v0.1.0`, `CHANGELOG.md`, версия 0.1.0 |
@@ -42,7 +42,7 @@
 - **A11y:** помимо canvas появился `nav` доступных ходов с кнопками координат; модалки удерживают фокус и закрываются Escape; `aria-live` для лога боя; reduced motion уже отключает анимации.
 - **Производительность:** `pnpm run perf` измеряет p50/p95 и gzip снапшота; p95 11,7 мс, 480 Б gzip — в бюджете. Ограничение: first interactive и 60 fps не измерены (нет Lighthouse/throttling).
 - **Документация:** отчёт приёмки, security/a11y/performance, гайд игрока, онбординг, релизный чеклист и CHANGELOG.
-- **Docker/staging:** `Dockerfile.api`, `Dockerfile.web`, nginx, compose собраны и проверены локально; API healthy, `/api/health` через nginx — 200. Postgres 16 с `DATABASE_URL` применил миграции, restore drill вернул `worlds=1, characters=1`. Осталось подключить Supabase Auth/JWKS и staging-хост.
+- **Staging:** Supabase Auth (ES256 JWKS, регистрация/логин) + локальный Postgres 16 в compose. UI входа переключён на email/password в production-сборке. Проверено браузером: регистрация → мир (19 клеток) → карта; API-цикл: бой до победы, награда 7 золота, reload. Backup/restore: `worlds=2, characters=2, migrations=5`. Supabase Postgres pooler всё ещё зависает на COMMIT; production-вариант требует IPv4 add-on/direct-подключения.
 - **Блокеры:** `HR-404` требует Supabase-проект и staging-домен/хост. `HR-407` закрыт локальным тегом (remote push и деплой — часть `HR-404`).
 
 ## M3: чек-лист
@@ -198,7 +198,7 @@ pnpm.cmd run test:e2e      # 6 passed
 
 ## Следующее
 
-`HR-404`: создать Supabase-проект, включить asymmetric JWT keys, заполнить `.env.staging`, поднять compose на staging-хосте и провести restore drill. Инструкция — `docs/runbooks/staging.md`; Docker-часть уже проверена.
+MVP и бэклог закрыты. Для production остаётся инфраструктурное ограничение: Supabase Postgres через pooler нестабилен на транзакциях; включить IPv4 add-on и перейти на direct host либо использовать внешний Postgres. Staging уже работает на локальном Postgres + Supabase Auth.
 
 ## Ограничения среды
 

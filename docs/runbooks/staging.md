@@ -23,28 +23,22 @@
 
 ```powershell
 Copy-Item .env.staging.example .env.staging
-# заполнить DATABASE_URL, SUPABASE_URL, SUPABASE_ANON_KEY
+# заполнить SUPABASE_URL, SUPABASE_ANON_KEY; POSTGRES_PASSWORD можно оставить локальным
 docker compose --env-file .env.staging -f docker-compose.staging.yml up -d --build
 docker compose --env-file .env.staging -f docker-compose.staging.yml ps
 ```
 
+Стек staging: `postgres:16` (игровая БД), `api` (Supabase Auth + локальный Postgres), `web` (nginx).
+Supabase используется только для Auth/JWKS; данные игры — в локальном Postgres.
+
 Проверка:
 
 ```powershell
-curl http://localhost:8080/api/health
-curl http://localhost:8080/api/ready
+curl http://localhost:8088/api/health
+curl http://localhost:8088/api/ready
 ```
 
-Перед запуском можно проверить Supabase-конфигурацию без печати секретов:
-
-```powershell
-pnpm run check:supabase
-```
-
-Скрипт проверяет наличие `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `DATABASE_URL`,
-асимметричный JWKS и доступ к БД с миграциями.
-
-API применяет миграции `0001…0005` при старте. Web проксирует `/api` на API.
+Проверено 2026-12-11: Supabase email-регистрация, мир (19 клеток), бой до победы (+7 золота), reload, backup/restore (`worlds=2, characters=2, migrations=5`).
 
 ## Supabase
 

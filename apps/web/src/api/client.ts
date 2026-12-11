@@ -1,6 +1,8 @@
 import {
   ActiveCombatResultSchema,
   ActiveDungeonResultSchema,
+  type AuthSession,
+  AuthSessionSchema,
   type CombatCommand,
   type CombatResult,
   CombatResultSchema,
@@ -66,6 +68,8 @@ export interface ApiClient {
   }>;
   me(): Promise<{ sub: string; mode: 'local' | 'supabase' }>;
   devLogin(sub: string): Promise<{ token: string; tokenType: 'Bearer'; expiresInSeconds: number }>;
+  register(email: string, password: string): Promise<AuthSession>;
+  login(email: string, password: string): Promise<AuthSession>;
   createWorld(commandId: string): Promise<WorldSnapshot>;
   listWorlds(): Promise<WorldListResult>;
   getWorld(worldId: string): Promise<WorldSnapshot>;
@@ -133,6 +137,16 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       request('/auth/dev-login', DevLoginResultSchema, {
         method: 'POST',
         body: JSON.stringify({ sub }),
+      }),
+    register: (email, password) =>
+      request('/auth/register', AuthSessionSchema, {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      }),
+    login: (email, password) =>
+      request('/auth/login', AuthSessionSchema, {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
       }),
     createWorld: (commandId: string) =>
       request('/worlds', WorldSnapshotSchema, {

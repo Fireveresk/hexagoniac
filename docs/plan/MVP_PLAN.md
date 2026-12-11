@@ -219,4 +219,4 @@ HR-004 → HR-008 (web) → HR-105 (рендер) → HR-106 (ввод) → HR-1
 
 **Закрыто 2026-12-10.** Приняты: MVP = M0…M4, один `apps/api`, Postgres Supabase, Phaser 4.2.1, установка pnpm/Docker, backlog пока файлами. Решения зафиксированы в `docs/plan/APPROVALS.md` и ADR (`docs/adr/`).
 
-M0–M3 и M5 **закрыты**, M4 — **6 из 7**. Локальный `v0.1.0` зафиксирован, Docker/compose/backup-артефакты готовы. 186 unit-тестов и 27 E2E. Общий прогресс бэклога: **60 из 61 задачи (98,4%)**, **68 из 69,5 агент-дней (97,8%)**. Остался `HR-404`. Текущий статус — `docs/plan/STATUS.md`.
+**Все вехи M0–M5 закрыты: 61 из 61 задачи (100%), 69,5 из 69,5 агент-дней (100%).** Staging: Supabase Auth + локальный Postgres; email-вход, мир, бой, награда и reload проверены, backup/restore пройден. 189 unit-тестов и 27 E2E. Ограничение production: Supabase Postgres pooler требует IPv4 add-on/direct host. Текущий статус — `docs/plan/STATUS.md`.

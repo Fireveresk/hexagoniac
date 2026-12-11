@@ -245,15 +245,13 @@ export async function createWorld(
         .returning();
       if (!world) throw new ApiError('INTERNAL', 500, 'Не удалось создать мир');
 
-      await t
-        .insert(worldPlayers)
-        .values({
-          worldId: world.id,
-          userId: user.id,
-          positionQ: START.q,
-          positionR: START.r,
-          explored,
-        });
+      await t.insert(worldPlayers).values({
+        worldId: world.id,
+        userId: user.id,
+        positionQ: START.q,
+        positionR: START.r,
+        explored,
+      });
 
       const player = {
         worldId: world.id,

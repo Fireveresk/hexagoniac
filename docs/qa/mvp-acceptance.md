@@ -18,7 +18,7 @@
 
 ```text
 pnpm run typecheck      ✅
-pnpm run test           ✅ 186 тестов
+pnpm run test           ✅ 189 тестов
 pnpm run lint           ✅
 pnpm run format:check   ✅
 pnpm run build          ✅
@@ -41,5 +41,6 @@ pnpm run pack:validate  ✅ 4 пака + реестр
 
 - Лут сундуков внутри подземелья и бой в комнатах — после M3, вместе с M5.
 - Нет PvP и мультиплеера в MVP.
-- Staging/deploy не выполнены в этом окружении (нет Docker/Supabase); артефакты и чеклист готовы.
-- Локальный git-тег `v0.1.0` создан; remote push и CI-деплой не выполнены.
+- Staging работает локально: Supabase Auth + локальный Postgres; email-вход, мир, бой, награда и reload проверены, backup/restore пройден.
+- Production Supabase Postgres через pooler зависает на COMMIT; нужен IPv4 add-on/direct host или внешний Postgres.
+- Git-тег `v0.1.0` опубликован в `Fireveresk/hexagoniac`; staging-изменения — в `master` после тега.

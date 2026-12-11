@@ -22,14 +22,14 @@
 
 ## Staging
 
-Требуется окружение с Docker и Supabase:
+Локальный staging: Supabase Auth + Postgres 16 в compose.
 
 1. Собрать образы API и web: `docker compose --env-file .env.staging -f docker-compose.staging.yml build`.
-2. Поднять staging по `docs/runbooks/staging.md`, задать `DATABASE_URL`, `SUPABASE_URL`,
-   `SUPABASE_ANON_KEY`, `AUTH_MODE=supabase`.
+2. Поднять staging по `docs/runbooks/staging.md`: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `AUTH_MODE=supabase`; игровая БД — контейнер `postgres`.
 3. Настроить asymmetric JWT signing keys и redirect URLs staging-домена.
 4. Прогнать smoke: login → create world → move → event → dungeon → combat → reload.
 5. Проверить CORS и CSP на web-хостинге.
+6. Для production с Supabase Postgres включить IPv4 add-on и использовать direct host `db.<ref>.supabase.co:5432`.
 6. Настроить бэкапы: RPO 24 ч, RTO 4 ч; проверить восстановление на копии.
 
 ## Релиз
@@ -50,6 +50,6 @@
 
 ## Известные ограничения
 
-- Нет Docker/Supabase staging в текущем окружении: образы и compose не проверены запуском, деплой не выполнен.
-- Локальный git-тег `v0.1.0` создан; remote push и CI-деплой требуют репозитория и доступов.
+- Staging проверен локально (Supabase Auth + локальный Postgres); production Supabase Postgres pooler требует IPv4 add-on/direct host.
+- Git-тег `v0.1.0` опубликован; staging-исправления — в `master` после тега. CI-деплой не настроен.
 - PvP, групповые бои, лут сундуков подземелья — после MVP.
