@@ -134,6 +134,13 @@
   "item.steel-sword": "Стальной меч",
   "item.chainmail": "Кольчуга",
   "item.greater-healing-herb": "Большая лечебная трава",
+  "shop.title": "Лавка",
+  "shop.toggle": "Лавка",
+  "shop.close": "Закрыть",
+  "shop.price": "{price} золота",
+  "shop.buy": "Купить",
+  "shop.owned": "Уже есть",
+  "shop.bought": "Куплено: {item}",
   "common.back": "Назад",
   "common.loading": "Загрузка…"
 }

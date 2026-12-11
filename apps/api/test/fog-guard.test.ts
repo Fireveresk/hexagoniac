@@ -111,6 +111,7 @@ describe('fog guard', () => {
         'GET /worlds/:worldId/combat/active',
         'GET /worlds/:worldId/dungeons/active',
         'GET /worlds/:worldId/inventory',
+        'GET /worlds/:worldId/shop',
         'POST /auth/dev-login',
         'POST /auth/login',
         'POST /auth/logout',
@@ -128,6 +129,7 @@ describe('fog guard', () => {
         'POST /worlds/:worldId/events/:eventId/resolve',
         'POST /worlds/:worldId/inventory/use',
         'POST /worlds/:worldId/move',
+        'POST /worlds/:worldId/shop/buy',
       ].sort(),
     );
   });

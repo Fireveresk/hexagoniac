@@ -4,6 +4,7 @@ import type {
   DungeonSnapshot,
   EventKind,
   InventoryResult,
+  ShopCatalog,
   WorldSnapshot,
 } from '@hexrealms/game-contracts';
 import { createHexRenderer, type HexRendererHandle } from '@hexrealms/game-renderer';
@@ -14,6 +15,7 @@ import { ApiClientError } from '../api/client';
 import { CharacterPanel } from '../components/CharacterPanel';
 import { CombatView } from '../components/CombatView';
 import { DungeonView } from '../components/DungeonView';
+import { ShopPanel } from '../components/ShopPanel';
 import type { MessageKey } from '../i18n/messages';
 import { t } from '../i18n/translator';
 import { useSession } from '../session/SessionProvider';
@@ -42,6 +44,8 @@ export function WorldPage() {
   const [dungeon, setDungeon] = useState<DungeonSnapshot | null>(null);
   const [combat, setCombat] = useState<CombatSnapshot | null>(null);
   const [inventory, setInventory] = useState<InventoryResult | null>(null);
+  const [shop, setShop] = useState<ShopCatalog | null>(null);
+  const [showShop, setShowShop] = useState(false);
   const [showInventory, setShowInventory] = useState(false);
   const [showCharacter, setShowCharacter] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<SelectedEvent | null>(null);
@@ -443,6 +447,44 @@ export function WorldPage() {
     }
   }
 
+  async function openShop() {
+    const current = snapshotRef.current;
+    if (!current || busyRef.current) return;
+    setShowShop(true);
+    setError(null);
+    try {
+      setShop(await client.getShop(current.worldId));
+    } catch (cause) {
+      setShowShop(false);
+      setError(errorText(cause));
+    }
+  }
+
+  async function buyFromShop(itemKey: string) {
+    const current = snapshotRef.current;
+    if (!current || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await client.buyItem(current.worldId, {
+        commandId: crypto.randomUUID(),
+        expectedRevision: current.revision,
+        itemKey,
+      });
+      apply(result.snapshot);
+      const nextInventory = await client.getInventory(current.worldId).catch(() => null);
+      if (nextInventory) setInventory(nextInventory);
+      setShop((previous) => (previous ? { ...previous, gold: result.gold } : previous));
+      setNotice(t('shop.bought', { item: t(`item.${itemKey}` as MessageKey) }));
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
   function onDialogKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Escape') {
       setSelectedEvent(null);
@@ -466,6 +508,7 @@ export function WorldPage() {
   const dungeonRoom = dungeon
     ? dungeon.rooms.find((room) => room.id === dungeon.currentRoomId)
     : undefined;
+  const ownedItems = new Set(inventory?.items.map((item) => item.itemKey) ?? []);
 
   if (combat) {
     return (
@@ -551,6 +594,13 @@ export function WorldPage() {
         >
           {t('character.toggle')}
         </button>
+        <button
+          type="button"
+          onClick={() => void openShop()}
+          className="pointer-events-auto rounded-lg border border-[var(--hr-border)] px-2 py-1 text-sm"
+        >
+          {t('shop.toggle')}
+        </button>
       </header>
 
       {dungeon && dungeonRoom ? (
@@ -609,6 +659,16 @@ export function WorldPage() {
             </button>
           ) : null}
         </aside>
+      ) : null}
+
+      {showShop && shop ? (
+        <ShopPanel
+          catalog={shop}
+          owned={ownedItems}
+          busy={busy}
+          onBuy={(itemKey) => void buyFromShop(itemKey)}
+          onClose={() => setShowShop(false)}
+        />
       ) : null}
 
       {showInventory ? (

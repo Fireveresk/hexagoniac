@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 
 import {
   type ActiveDungeonResult,
+  type BuyItemCommand,
   type DungeonEnterCommand,
   type DungeonExitCommand,
   type DungeonLootCommand,
@@ -19,6 +20,9 @@ import {
   type InventoryResult,
   type MoveCommand,
   type Reward,
+  type ShopBuyResult,
+  ShopBuyResultSchema,
+  type ShopCatalog,
   type UseItemCommand,
   type WorldSnapshot,
   WorldSnapshotSchema,
@@ -61,6 +65,8 @@ import {
   moveDungeon,
   placeEvents,
   projectFog,
+  shopCatalog,
+  shopPrice,
   statsForLevel,
   statsWithEquipment,
 } from '@hexrealms/game-domain/server';
@@ -1130,6 +1136,141 @@ export async function getInventory(
       rarity: item.rarity,
     })),
   };
+}
+
+export async function getShop(
+  db: AppDatabase,
+  userId: string,
+  worldId: string,
+): Promise<ShopCatalog> {
+  await requireWorld(db, worldId, userId);
+  const [character] = await db
+    .select()
+    .from(characters)
+    .where(and(eq(characters.worldId, worldId), eq(characters.userId, userId)))
+    .limit(1);
+  return {
+    gold: character?.gold ?? 0,
+    items: [...shopCatalog()],
+  };
+}
+
+export async function buyItem(
+  db: AppDatabase,
+  user: UserRow,
+  worldId: string,
+  command: BuyItemCommand,
+): Promise<ShopBuyResult> {
+  await requireWorld(db, worldId, user.id);
+
+  const [logged] = await db
+    .select()
+    .from(commandLog)
+    .where(and(eq(commandLog.worldId, worldId), eq(commandLog.commandId, command.commandId)))
+    .limit(1);
+  if (logged) {
+    const parsed = ShopBuyResultSchema.safeParse(logged.result);
+    if (!parsed.success) throw new ApiError('INTERNAL', 500, 'Повреждённый лог команды');
+    return parsed.data;
+  }
+
+  return db.transaction(async (tx) => {
+    const t = tx as unknown as AppDatabase;
+
+    const [world] = await t
+      .select()
+      .from(worlds)
+      .where(and(eq(worlds.id, worldId), eq(worlds.ownerId, user.id)))
+      .for('update');
+    if (!world) throw new ApiError('NOT_FOUND', 404, 'Мир не найден');
+    if (world.revision !== command.expectedRevision) {
+      throw new ApiError('REVISION_CONFLICT', 409, 'Мир изменился, обновите снапшот');
+    }
+
+    const [player] = await t
+      .select()
+      .from(worldPlayers)
+      .where(and(eq(worldPlayers.worldId, worldId), eq(worldPlayers.userId, user.id)))
+      .for('update');
+    if (!player) throw new ApiError('NOT_FOUND', 404, 'Мир не найден');
+
+    const [character] = await t
+      .select()
+      .from(characters)
+      .where(and(eq(characters.worldId, worldId), eq(characters.userId, user.id)))
+      .for('update');
+    if (!character) throw new ApiError('INTERNAL', 500, 'Персонаж не найден');
+
+    const price = shopPrice(command.itemKey);
+    if (price === undefined) {
+      throw new ApiError('VALIDATION_FAILED', 422, 'Такого товара нет в лавке');
+    }
+    if (character.gold < price) {
+      throw new ApiError('VALIDATION_FAILED', 422, 'Недостаточно золота');
+    }
+
+    if (isEquippable(command.itemKey)) {
+      const [owned] = await t
+        .select()
+        .from(inventoryItems)
+        .where(
+          and(
+            eq(inventoryItems.characterId, character.id),
+            eq(inventoryItems.itemKey, command.itemKey),
+          ),
+        )
+        .limit(1);
+      if (owned) throw new ApiError('VALIDATION_FAILED', 422, 'Этот предмет уже есть');
+    }
+
+    if (isEquippable(command.itemKey)) {
+      await t
+        .insert(inventoryItems)
+        .values({ characterId: character.id, itemKey: command.itemKey, quantity: 1 });
+    } else {
+      await t
+        .insert(inventoryItems)
+        .values({ characterId: character.id, itemKey: command.itemKey, quantity: 1 })
+        .onConflictDoUpdate({
+          target: [inventoryItems.characterId, inventoryItems.itemKey],
+          set: { quantity: sql`${inventoryItems.quantity} + 1` },
+        });
+    }
+
+    const gold = character.gold - price;
+    await t.update(characters).set({ gold }).where(eq(characters.id, character.id));
+
+    const revision = world.revision + 1;
+    const now = new Date();
+    await t.update(worlds).set({ revision, updatedAt: now }).where(eq(worlds.id, worldId));
+    await t
+      .update(worldPlayers)
+      .set({ lastPlayedAt: now })
+      .where(and(eq(worldPlayers.worldId, worldId), eq(worldPlayers.userId, user.id)));
+
+    const snapshot = await buildSnapshot(
+      t,
+      { ...world, revision, updatedAt: now },
+      { ...player, lastPlayedAt: now },
+      user.id,
+    );
+    const result: ShopBuyResult = {
+      snapshot,
+      itemKey: command.itemKey,
+      price,
+      gold,
+    };
+
+    await t.insert(commandLog).values({
+      worldId,
+      userId: user.id,
+      commandId: command.commandId,
+      commandType: 'shop_buy',
+      result: result as unknown as Record<string, unknown>,
+    });
+
+    return result;
+  });
 }
 
 export async function useItem(

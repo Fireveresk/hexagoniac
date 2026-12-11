@@ -3,6 +3,7 @@ import {
   ActiveDungeonResultSchema,
   type AuthSession,
   AuthSessionSchema,
+  type BuyItemCommand,
   type CombatCommand,
   type CombatResult,
   CombatResultSchema,
@@ -31,6 +32,10 @@ import {
   MeSchema,
   MetaSchema,
   type MoveCommand,
+  type ShopBuyResult,
+  ShopBuyResultSchema,
+  type ShopCatalog,
+  ShopCatalogSchema,
   successEnvelopeSchema,
   type UseItemCommand,
   type WorldListResult,
@@ -93,6 +98,8 @@ export interface ApiClient {
   getActiveDungeon(worldId: string): Promise<{ dungeon: DungeonSnapshot | null }>;
   getInventory(worldId: string): Promise<InventoryResult>;
   useItem(worldId: string, command: UseItemCommand): Promise<WorldSnapshot>;
+  getShop(worldId: string): Promise<ShopCatalog>;
+  buyItem(worldId: string, command: BuyItemCommand): Promise<ShopBuyResult>;
   getActiveCombat(worldId: string): Promise<{ combat: CombatSnapshot | null }>;
   startCombat(worldId: string, command: CombatStartCommand): Promise<CombatResult>;
   startDungeonCombat(worldId: string, command: DungeonCombatStartCommand): Promise<CombatResult>;
@@ -221,6 +228,12 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       request(`/worlds/${encodeURIComponent(worldId)}/inventory`, InventoryResultSchema),
     useItem: (worldId, command) =>
       request(`/worlds/${encodeURIComponent(worldId)}/inventory/use`, WorldSnapshotSchema, {
+        method: 'POST',
+        body: JSON.stringify(command),
+      }),
+    getShop: (worldId) => request(`/worlds/${encodeURIComponent(worldId)}/shop`, ShopCatalogSchema),
+    buyItem: (worldId, command) =>
+      request(`/worlds/${encodeURIComponent(worldId)}/shop/buy`, ShopBuyResultSchema, {
         method: 'POST',
         body: JSON.stringify(command),
       }),

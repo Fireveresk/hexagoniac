@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { loadPackRegistry, loadScenarioPack, loadThemePack } from '@hexrealms/game-content';
 import {
+  BuyItemCommandSchema,
   CombatCommandSchema,
   CombatStartCommandSchema,
   CreateWorldCommandSchema,
@@ -43,6 +44,7 @@ import { createDatabase, type DatabaseHandle } from './db.js';
 import { ApiError, sendError, sendOk } from './errors.js';
 import { createRateLimiter } from './rate-limit.js';
 import {
+  buyItem,
   configureWorldContent,
   createWorld,
   ensureUser,
@@ -51,6 +53,7 @@ import {
   exitDungeon,
   getActiveDungeon,
   getInventory,
+  getShop,
   getWorldSnapshot,
   listWorlds,
   lootDungeon,
@@ -509,6 +512,24 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     if (!body.success) throw validationError(body.error);
     const user = await ensureUser(database.db, authSubject(request));
     const result = await useItem(database.db, user, params.data.worldId, body.data);
+    return sendOk(reply, request.id, result);
+  });
+
+  app.get('/worlds/:worldId/shop', authed, async (request, reply) => {
+    const params = worldParamsSchema.safeParse(request.params);
+    if (!params.success) throw validationError(params.error);
+    const user = await ensureUser(database.db, authSubject(request));
+    const result = await getShop(database.db, user.id, params.data.worldId);
+    return sendOk(reply, request.id, result);
+  });
+
+  app.post('/worlds/:worldId/shop/buy', authed, async (request, reply) => {
+    const params = worldParamsSchema.safeParse(request.params);
+    if (!params.success) throw validationError(params.error);
+    const body = BuyItemCommandSchema.safeParse(request.body);
+    if (!body.success) throw validationError(body.error);
+    const user = await ensureUser(database.db, authSubject(request));
+    const result = await buyItem(database.db, user, params.data.worldId, body.data);
     return sendOk(reply, request.id, result);
   });
 

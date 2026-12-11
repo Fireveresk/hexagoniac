@@ -3,6 +3,7 @@ export * from '../random/streams.js';
 export * from '../random/xoshiro.js';
 export * from './combat.js';
 export * from './dungeons.js';
+export * from './economy.js';
 export * from './encounter.js';
 export * from './equipment.js';
 export * from './events.js';

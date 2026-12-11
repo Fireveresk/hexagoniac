@@ -103,7 +103,7 @@ export function createEncounter(
       name: template.name,
       side: 'enemy',
       maxHp: Math.round((template.maxHp + (tier - 1) * 8) * bossScale),
-      attack: template.attack + Math.floor((tier - 1) / 2),
+      attack: Math.max(1, template.attack - (options.boss ? 1 : 0) + Math.floor((tier - 1) / 2)),
       defense: template.defense + Math.floor((tier - 1) / 3),
       speed: template.speed + (options.boss ? 1 : 0),
       xpReward: Math.round(template.xpReward * (options.boss ? 2 : 1) + (tier - 1) * 5),

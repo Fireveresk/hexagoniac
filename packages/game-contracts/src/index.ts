@@ -8,5 +8,6 @@ export * from './hex.js';
 export * from './inventory.js';
 export * from './pack.js';
 export * from './protocol.js';
+export * from './shop.js';
 export * from './system.js';
 export * from './world.js';

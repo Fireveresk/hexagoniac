@@ -134,6 +134,13 @@
   "item.steel-sword": "Steel sword",
   "item.chainmail": "Chainmail",
   "item.greater-healing-herb": "Greater healing herb",
+  "shop.title": "Shop",
+  "shop.toggle": "Shop",
+  "shop.close": "Close",
+  "shop.price": "{price} gold",
+  "shop.buy": "Buy",
+  "shop.owned": "Owned",
+  "shop.bought": "Bought: {item}",
   "common.back": "Back",
   "common.loading": "Loading…"
 }
