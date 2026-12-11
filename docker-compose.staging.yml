@@ -1,4 +1,6 @@
-# Staging: Supabase Postgres/Auth + API + web.
+name: hexrealms-staging
+
+# Staging: Supabase Auth + локальный Postgres + API + web.
 # Запуск: docker compose --env-file .env.staging -f docker-compose.staging.yml up -d --build
 services:
   postgres:

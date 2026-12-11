@@ -25,6 +25,10 @@ dist-packs/
 .env.*
 !.env.example
 !.env.staging.example
+!.env.production.example
+
+# Backups
+backups/
 
 # Local data
 .data/

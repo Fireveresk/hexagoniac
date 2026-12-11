@@ -42,7 +42,7 @@
 - **A11y:** помимо canvas появился `nav` доступных ходов с кнопками координат; модалки удерживают фокус и закрываются Escape; `aria-live` для лога боя; reduced motion уже отключает анимации.
 - **Производительность:** `pnpm run perf` измеряет p50/p95 и gzip снапшота; p95 11,7 мс, 480 Б gzip — в бюджете. Ограничение: first interactive и 60 fps не измерены (нет Lighthouse/throttling).
 - **Документация:** отчёт приёмки, security/a11y/performance, гайд игрока, онбординг, релизный чеклист и CHANGELOG.
-- **Staging:** Supabase Auth (ES256 JWKS, регистрация/логин) + локальный Postgres 16 в compose. UI входа переключён на email/password в production-сборке. Проверено браузером: регистрация → мир (19 клеток) → карта; API-цикл: бой до победы, награда 7 золота, reload. Backup/restore: `worlds=2, characters=2, migrations=5`. Supabase Postgres pooler всё ещё зависает на COMMIT; production-вариант требует IPv4 add-on/direct-подключения.
+- **Staging/production-local:** Supabase Auth (ES256 JWKS, регистрация/логин) + локальный Postgres 16. UI входа — email/password. Проверено: мир (19 клеток), бой до победы (+7 золота), reload, backup/restore (`worlds=1, characters=1, migrations=5`). Production-local: `docker-compose.prod.yml`, автоматический `pg_dump` каждые 24 ч, retention 14 дней, `scripts/restore-drill.ps1`. Runbook — `docs/runbooks/production.md`.
 - **Блокеры:** `HR-404` требует Supabase-проект и staging-домен/хост. `HR-407` закрыт локальным тегом (remote push и деплой — часть `HR-404`).
 
 ## M3: чек-лист
@@ -198,7 +198,7 @@ pnpm.cmd run test:e2e      # 6 passed
 
 ## Следующее
 
-MVP и бэклог закрыты. Для production остаётся инфраструктурное ограничение: Supabase Postgres через pooler нестабилен на транзакциях; включить IPv4 add-on и перейти на direct host либо использовать внешний Postgres. Staging уже работает на локальном Postgres + Supabase Auth.
+Production-local БД и автоматические бэкапы готовы. Далее: CI/CD, refresh-токены/password reset, quality и технические долги.
 
 ## Ограничения среды
 

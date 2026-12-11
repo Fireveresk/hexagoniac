@@ -1,0 +1,93 @@
+name: hexrealms-prod
+
+# Production-local: Postgres + API + web + автоматические бэкапы.
+# Запуск: docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: hexrealms
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Задайте POSTGRES_PASSWORD}
+      POSTGRES_DB: hexrealms
+    volumes:
+      - prod-postgres-data:/var/lib/postgresql/data
+      - ${BACKUP_HOST_DIR:-./backups}:/backups:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U hexrealms -d hexrealms']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backup:
+    image: postgres:16-alpine
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGPORT: '5432'
+      PGUSER: hexrealms
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Задайте POSTGRES_PASSWORD}
+      PGDATABASE: hexrealms
+      BACKUP_DIR: /backups
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      RETENTION_DAYS: ${RETENTION_DAYS:-14}
+    volumes:
+      - ${BACKUP_HOST_DIR:-./backups}:/backups
+      - ./scripts/backup-container.sh:/usr/local/bin/backup:ro
+    entrypoint: ['/bin/sh', '/usr/local/bin/backup']
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    image: hexrealms-api:prod
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: '3000'
+      AUTH_MODE: supabase
+      DATABASE_URL: postgresql://hexrealms:${POSTGRES_PASSWORD}@postgres:5432/hexrealms
+      SUPABASE_URL: ${SUPABASE_URL:?Задайте SUPABASE_URL}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:?Задайте SUPABASE_ANON_KEY}
+      THEME_DIR: /app/content/themes/default
+      SCENARIO_DIR: /app/content/scenarios/default
+      PACK_REGISTRY: /app/content/registry.json
+      RATE_LIMIT_MAX: '300'
+      BODY_LIMIT_BYTES: '262144'
+      COMBAT_TTL_MINUTES: '60'
+      LOG_LEVEL: info
+    expose:
+      - '3000'
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/health']
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    image: hexrealms-web:prod
+    restart: always
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - '${WEB_PORT:-8080}:80'
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1/']
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  prod-postgres-data:
