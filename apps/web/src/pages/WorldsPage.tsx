@@ -58,7 +58,9 @@ export function WorldsPage() {
   }
 
   function toggleTheme() {
-    const next = activeThemeId === 'ember' ? 'default' : 'ember';
+    const order = ['default', 'ember', 'frost'];
+    const index = order.indexOf(activeThemeId);
+    const next = order[(index + 1) % order.length] ?? 'default';
     window.localStorage.setItem('hexrealms.theme', next);
     const url = new URL(window.location.href);
     url.searchParams.set('theme', next);
@@ -94,7 +96,11 @@ export function WorldsPage() {
             onClick={toggleTheme}
             className="rounded-lg border border-[var(--hr-border)] px-2 py-1 text-xs"
           >
-            {activeThemeId === 'ember' ? 'Default' : 'Ember'}
+            {activeThemeId === 'default'
+              ? 'Ember'
+              : activeThemeId === 'ember'
+                ? 'Frost'
+                : 'Default'}
           </button>
           <button
             type="button"

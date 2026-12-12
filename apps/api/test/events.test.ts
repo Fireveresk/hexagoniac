@@ -127,6 +127,21 @@ describe('event resolution', () => {
     }
   });
 
+  it('resolves a shrine without gold and heals up to full HP', async () => {
+    const { world, cell } = await findWorldWithEvent((kind) => kind === 'shrine');
+    const response = await resolve(world, cell.eventId as string, randomUUID(), world.revision);
+    expect(response.statusCode).toBe(200);
+    const result = response.json().data as EventResult;
+    expect(result.resolution.kind).toBe('shrine');
+    expect(result.resolution.rewards.gold).toBe(0);
+    expect((result.resolution.heal ?? 0) >= 0).toBe(true);
+    expect(result.snapshot.character.hp).toBeLessThanOrEqual(result.snapshot.character.maxHp);
+    const sameCell = result.snapshot.cells.find(
+      (item) => item.coord.q === cell.coord.q && item.coord.r === cell.coord.r,
+    );
+    expect(sameCell?.eventId).toBeUndefined();
+  });
+
   it('replays the same commandId without granting twice', async () => {
     const { world, cell } = await findWorldWithEvent(
       (kind) => kind === 'treasure' || kind === 'chest',

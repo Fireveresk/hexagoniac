@@ -148,6 +148,21 @@ describe('combat engine', () => {
     expect(state.log.some((entry) => entry.action === 'enrage')).toBe(true);
   });
 
+  it('cleave hits every living enemy and goes on cooldown', () => {
+    const state = createCombat({
+      combatId: 'combat-cleave',
+      player: player({ speed: 100, attack: 4 }),
+      enemies: [enemy(), enemy({ id: 'rat-2' })],
+    });
+    const next = applyCombatAction(state, { type: 'cleave' });
+    const hits = next.log.filter((entry) => entry.action === 'cleave');
+    expect(hits).toHaveLength(2);
+    expect(
+      next.combatants.filter((item) => item.side === 'enemy').every((item) => item.hp < 6),
+    ).toBe(true);
+    expect(next.abilityCooldowns.cleave).toBe(3);
+  });
+
   it('retreat is terminal and grants no rewards', () => {
     const state = applyCombatAction(build(), { type: 'retreat' });
     expect(state.status).toBe('retreat');

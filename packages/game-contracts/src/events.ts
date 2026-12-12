@@ -28,6 +28,7 @@ export const EventResolutionSchema = z
     eventId: z.string().regex(/^event:-?\d+,-?\d+$/),
     kind: EventKindSchema,
     rewards: RewardSchema,
+    heal: z.number().int().nonnegative().optional(),
   })
   .strict();
 

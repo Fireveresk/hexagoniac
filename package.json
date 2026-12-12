@@ -1,6 +1,6 @@
 {
   "name": "hexrealms",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.34.9",
@@ -17,7 +17,7 @@
     "balance": "node scripts/balance.mjs",
     "perf": "node scripts/perf-smoke.mjs",
     "smoke": "node scripts/smoke.mjs",
-    "pack:validate": "node scripts/packs.mjs validate content/themes/default && node scripts/packs.mjs validate content/themes/ember && node scripts/packs.mjs validate content/scenarios/default && node scripts/packs.mjs validate content/scenarios/ember && node scripts/packs.mjs registry content/registry.json",
+    "pack:validate": "node scripts/packs.mjs validate content/themes/default && node scripts/packs.mjs validate content/themes/ember && node scripts/packs.mjs validate content/themes/frost && node scripts/packs.mjs validate content/scenarios/default && node scripts/packs.mjs validate content/scenarios/ember && node scripts/packs.mjs validate content/scenarios/frost && node scripts/packs.mjs registry content/registry.json",
     "pack:bundle": "node scripts/packs.mjs bundle content/themes/default dist-packs/default-theme",
     "check:supabase": "node scripts/check-supabase.mjs",
     "lint": "eslint .",

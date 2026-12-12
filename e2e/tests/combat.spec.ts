@@ -68,6 +68,15 @@ test('wins a battle, survives reconnect and keeps the reward', async ({ page }) 
   await page.reload();
   await expect(page.getByRole('heading', { name: /^Combat$|^Бой$/ })).toBeVisible();
 
+  const power = page.getByRole('button', { name: /^Power strike$|^Мощный удар$/ });
+  if (await power.isVisible().catch(() => false)) {
+    const powered = page.waitForResponse(
+      (item) => item.url().includes('/action') && item.request().method() === 'POST',
+    );
+    await power.click();
+    await powered;
+  }
+
   const attack = page.getByRole('button', { name: /^Attack$|^Атаковать$/ });
   for (let turn = 0; turn < 10; turn += 1) {
     if (

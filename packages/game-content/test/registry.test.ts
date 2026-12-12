@@ -24,13 +24,15 @@ async function tempRegistry(mutate: (registry: Record<string, unknown>) => void)
 }
 
 describe('pack registry', () => {
-  it('loads both themes and both scenarios', async () => {
+  it('loads all themes and scenarios', async () => {
     const registry = await loadPackRegistry(REGISTRY);
     expect(registry.entries.map((entry) => entry.id)).toEqual([
       'default-theme',
       'ember-theme',
+      'frost-theme',
       'default-scenario',
       'ember-scenario',
+      'frost-scenario',
     ]);
   });
 

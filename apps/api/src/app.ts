@@ -148,7 +148,10 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   configureWorldContent({
     events: {
       chancePerMille: scenario.manifest.parameters.events.chancePerMille,
-      weights: scenario.manifest.parameters.events.weights,
+      weights: {
+        ...scenario.manifest.parameters.events.weights,
+        shrine: scenario.manifest.parameters.events.weights.shrine ?? 0,
+      },
     },
     rewards: scenario.manifest.parameters.rewards,
     dungeon: scenario.manifest.parameters.dungeon,

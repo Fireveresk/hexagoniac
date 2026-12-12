@@ -214,7 +214,11 @@ export function WorldPage() {
       const nextInventory = await client.getInventory(result.snapshot.worldId).catch(() => null);
       if (nextInventory) setInventory(nextInventory);
       setSelectedEvent(null);
-      setNotice(t('event.reward', { gold: result.resolution.rewards.gold }));
+      setNotice(
+        result.resolution.heal
+          ? t('event.healed', { hp: result.resolution.heal })
+          : t('event.reward', { gold: result.resolution.rewards.gold }),
+      );
     } catch (cause) {
       setError(errorText(cause));
     } finally {
@@ -604,6 +608,7 @@ export function WorldPage() {
         error={error}
         onAttack={(targetId) => void performCombatAction({ type: 'attack', targetId })}
         onPowerStrike={(targetId) => void performCombatAction({ type: 'power_strike', targetId })}
+        onCleave={() => void performCombatAction({ type: 'cleave' })}
         onDefend={() => void performCombatAction({ type: 'defend' })}
         onRetreat={() => void performCombatAction({ type: 'retreat' })}
         onFinish={finishCombat}
@@ -906,7 +911,9 @@ export function WorldPage() {
               >
                 {t('event.close')}
               </button>
-              {selectedEvent.kind === 'treasure' || selectedEvent.kind === 'chest' ? (
+              {selectedEvent.kind === 'treasure' ||
+              selectedEvent.kind === 'chest' ||
+              selectedEvent.kind === 'shrine' ? (
                 <button
                   type="button"
                   autoFocus
@@ -914,7 +921,7 @@ export function WorldPage() {
                   onClick={() => void resolveSelected()}
                   className="rounded-lg bg-[var(--hr-accent)] px-3 py-2 text-sm font-semibold text-[#07101f] disabled:opacity-60"
                 >
-                  {t('event.resolve')}
+                  {selectedEvent.kind === 'shrine' ? t('event.pray') : t('event.resolve')}
                 </button>
               ) : null}
               {selectedEvent.kind === 'dungeon_entrance' ? (

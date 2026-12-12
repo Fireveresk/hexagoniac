@@ -12,4 +12,10 @@ test('switches theme through the URL without rebuilding', async ({ page }) => {
     getComputedStyle(document.documentElement).getPropertyValue('--hr-accent').trim(),
   );
   expect(fallback).toBe('#6ea8fe');
+
+  await page.goto('/?theme=frost');
+  const frost = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue('--hr-accent').trim(),
+  );
+  expect(frost).toBe('#7bd6ff');
 });

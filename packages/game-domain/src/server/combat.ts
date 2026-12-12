@@ -14,6 +14,7 @@ export type CombatStatus =
 export type CombatAction =
   | { readonly type: 'attack'; readonly targetId: string }
   | { readonly type: 'power_strike'; readonly targetId: string }
+  | { readonly type: 'cleave' }
   | { readonly type: 'defend' }
   | { readonly type: 'retreat' };
 
@@ -333,6 +334,43 @@ export function applyCombatAction(state: CombatState, action: CombatAction): Com
       ],
     };
     return next;
+  }
+
+  if (action.type === 'cleave') {
+    if ((state.abilityCooldowns?.cleave ?? 0) > 0) {
+      throw new CombatError('INVALID_ACTION', 'Рассечение ещё не восстановилось');
+    }
+    const targets = state.combatants.filter((item) => item.side === 'enemy' && item.hp > 0);
+    if (targets.length === 0) {
+      throw new CombatError('UNKNOWN_TARGET', 'Нет живых врагов');
+    }
+    const rng = createRng(state.rngState);
+    let next: CombatState = { ...state, abilityCooldowns: { ...cooldowns, cleave: 3 } };
+    const entries: CombatLogEntry[] = [];
+    for (const target of targets) {
+      const damage = damageRoll(player, target, rng, 0.6);
+      const hpAfter = Math.max(0, target.hp - damage);
+      next = withCombatant(next, { ...target, hp: hpAfter });
+      entries.push({
+        round: next.round,
+        actorId: player.id,
+        action: 'cleave',
+        targetId: target.id,
+        damage,
+        hpBefore: target.hp,
+        hpAfter,
+        state: 'action_resolved',
+      });
+    }
+    next = {
+      ...next,
+      status: 'action_resolved',
+      rngState: rng.state(),
+      log: [...next.log, ...entries],
+    };
+    next = terminalState(next);
+    if (isTerminal(next.status)) return next;
+    return advance(next);
   }
 
   if (action.type === 'defend') {

@@ -38,6 +38,7 @@
 |---|---|---|
 | `treasure` | золото 10–25 | ✅ `HR-203` |
 | `chest` | золото 5–15 + предмет (`iron-sword`, `steel-sword`, `leather-armor`, `chainmail`, `healing-herb`, `greater-healing-herb`) | ✅ `HR-203` |
+| `shrine` | лечение до 5 HP, без золота/предметов | ✅ v0.11 |
 | `dungeon_entrance` | переход в подземелье | `EVENT_UNAVAILABLE` до `HR-205` |
 | `battle` | бой, затем XP/золото | `EVENT_UNAVAILABLE` до `HR-301` |
 

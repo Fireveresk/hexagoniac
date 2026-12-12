@@ -7,10 +7,17 @@ const EventWeightsSchema = z
     chest: z.number().int().min(0).max(20),
     dungeon_entrance: z.number().int().min(0).max(20),
     battle: z.number().int().min(0).max(20),
+    shrine: z.number().int().min(0).max(20),
   })
   .strict()
   .refine(
-    (weights) => weights.treasure + weights.chest + weights.dungeon_entrance + weights.battle > 0,
+    (weights) =>
+      weights.treasure +
+        weights.chest +
+        weights.dungeon_entrance +
+        weights.battle +
+        weights.shrine >
+      0,
     {
       message: 'Сумма весов событий должна быть больше нуля',
     },

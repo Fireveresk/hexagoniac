@@ -1,0 +1,42 @@
+{
+  "id": "frost",
+  "kind": "theme",
+  "schemaVersion": "1.0.0",
+  "engineRange": "\u003e=0.1.0 \u003c1.0.0",
+  "tokens": {
+    "colors": {
+      "bg": "#07131f",
+      "surface": "#0f2130",
+      "border": "#28506a",
+      "text": "#e6f4ff",
+      "muted": "#9fc2d8",
+      "accent": "#7bd6ff",
+      "danger": "#ff7b7b"
+    },
+    "typography": {
+      "fontFamily": "ui-sans-serif, system-ui, -apple-system, \u0027Segoe UI\u0027, sans-serif"
+    },
+    "radii": {
+      "card": "16px",
+      "control": "8px"
+    },
+    "fog": {
+      "unknown": "#040b12",
+      "explored": "#0d1c28",
+      "visible": "#1d3f56"
+    },
+    "terrain": {
+      "plains": "#7d8f8f",
+      "forest": "#2f5a51",
+      "hills": "#5a7180",
+      "water": "#2f6b8a",
+      "mountain": "#8fa6b6"
+    }
+  },
+  "sprites": {
+    "manifest": "sprites/manifest.json"
+  },
+  "fonts": [],
+  "locales": ["ru", "en"],
+  "assets": []
+}

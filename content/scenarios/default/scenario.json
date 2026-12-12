@@ -13,7 +13,8 @@
         "treasure": 1,
         "chest": 3,
         "dungeon_entrance": 1,
-        "battle": 4
+        "battle": 4,
+        "shrine": 1
       }
     },
     "dungeon": {

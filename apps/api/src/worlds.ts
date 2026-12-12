@@ -538,17 +538,25 @@ export async function resolveEvent(
     }
 
     const rng = createStream(world.seed, world.worldgenVersion, 'loot', eventId);
-    const rewards: Reward =
-      kind === 'treasure'
+    const isShrine = kind === 'shrine';
+    const rewards: Reward = isShrine
+      ? { gold: 0, items: [] }
+      : kind === 'treasure'
         ? { gold: rng.nextInt(rewardRules.treasureGoldMin, rewardRules.treasureGoldMax), items: [] }
         : {
             gold: rng.nextInt(rewardRules.chestGoldMin, rewardRules.chestGoldMax),
             items: [{ itemKey: rng.pick(CHEST_ITEMS), quantity: 1 }],
           };
+    const heal = isShrine
+      ? Math.min(5, Math.max(0, statsForLevel(character.level || 1).maxHp - character.hp))
+      : 0;
 
     await t
       .update(characters)
-      .set({ gold: character.gold + rewards.gold })
+      .set({
+        gold: character.gold + rewards.gold,
+        ...(isShrine ? { hp: character.hp + heal } : {}),
+      })
       .where(eq(characters.id, character.id));
 
     for (const item of rewards.items) {
@@ -570,7 +578,7 @@ export async function resolveEvent(
     await t.insert(worldEvents).values({
       worldId,
       eventKey: eventId,
-      payload: { kind, rewards, commandId: command.commandId },
+      payload: { kind, rewards, heal, commandId: command.commandId },
     });
 
     const revision = world.revision + 1;
@@ -590,7 +598,7 @@ export async function resolveEvent(
 
     const result: EventResolveResult = {
       snapshot,
-      resolution: { eventId, kind, rewards },
+      resolution: { eventId, kind, rewards, ...(isShrine ? { heal } : {}) },
     };
 
     await t.insert(commandLog).values({

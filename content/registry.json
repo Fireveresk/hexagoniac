@@ -18,11 +18,19 @@
       "engineRange": ">=0.1.0 <1.0.0"
     },
     {
+      "id": "frost-theme",
+      "kind": "theme",
+      "path": "themes/frost",
+      "version": "1.0.0",
+      "sha256": "e4fee0d9642b5ec1f87159bdb3325d22bd080ad9fabcdad3d06de76810adf586",
+      "engineRange": ">=0.1.0 <1.0.0"
+    },
+    {
       "id": "default-scenario",
       "kind": "scenario",
       "path": "scenarios/default",
       "version": "1.0.0",
-      "sha256": "3c70ad6d15a3d51d04421199878024fe9c18d42ba3cf108a4a93cbd95c0fcbe9",
+      "sha256": "2c11b9158a9fd61c0ea48ef87dd34d01c9bd7a0125e52a51569423154b90d445",
       "engineRange": ">=0.1.0 <1.0.0"
     },
     {
@@ -30,7 +38,15 @@
       "kind": "scenario",
       "path": "scenarios/ember",
       "version": "1.0.0",
-      "sha256": "938caa6dee0fe1153d5ea5e58392c1008920ed1a89a66811db677dd45ca35c4f",
+      "sha256": "bc8e74e54bb9878bf6f18236741707c97a604ea95168c78b716422b85c6e912c",
+      "engineRange": ">=0.1.0 <1.0.0"
+    },
+    {
+      "id": "frost-scenario",
+      "kind": "scenario",
+      "path": "scenarios/frost",
+      "version": "1.0.0",
+      "sha256": "463f34d0ef6cd4d888fe62fc665bde8afafa6a29de175365a088e7d609667f19",
       "engineRange": ">=0.1.0 <1.0.0"
     }
   ]
