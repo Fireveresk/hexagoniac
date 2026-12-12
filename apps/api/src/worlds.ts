@@ -443,8 +443,11 @@ const EVENT_ID_PATTERN = /^event:(-?\d+),(-?\d+)$/;
 const CHEST_ITEMS = [
   'iron-sword',
   'steel-sword',
+  'elven-bow',
+  'silver-dagger',
   'leather-armor',
   'chainmail',
+  'tower-shield',
   'healing-herb',
   'greater-healing-herb',
 ] as const;

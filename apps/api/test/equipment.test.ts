@@ -104,7 +104,16 @@ describe('equipment', () => {
     expect(response.statusCode).toBe(200);
     const equipped = response.json().data as Snapshot;
     expect(equipped.character.equipment).toContain(itemKey);
-    const expectedBonus = itemKey === 'steel-sword' || itemKey === 'chainmail' ? 2 : 1;
+    const expectedBonus =
+      itemKey === 'steel-sword' ||
+      itemKey === 'chainmail' ||
+      itemKey === 'tower-shield' ||
+      itemKey === 'elven-bow' ||
+      itemKey === 'silver-dagger'
+        ? itemKey === 'elven-bow'
+          ? 3
+          : 2
+        : 1;
     expect(equipped.character.attributes.attack + equipped.character.attributes.defense).toBe(
       before.attack + before.defense + expectedBonus,
     );

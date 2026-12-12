@@ -10,8 +10,11 @@ export interface EquipmentBonus {
 export const EQUIPMENT: Readonly<Record<string, EquipmentBonus>> = {
   'iron-sword': { attack: 1 },
   'steel-sword': { attack: 2 },
+  'elven-bow': { attack: 2, speed: 1 },
+  'silver-dagger': { attack: 1, speed: 1 },
   'leather-armor': { defense: 1 },
   chainmail: { defense: 2 },
+  'tower-shield': { defense: 2 },
 };
 
 export function isEquippable(itemKey: string): boolean {

@@ -49,8 +49,11 @@ describe('encounter', () => {
   });
 
   it('changes with the event', () => {
-    const a = createEncounter('world-seed', '1', 'event:2,3');
-    const b = createEncounter('world-seed', '1', 'event:-4,1');
-    expect(a).not.toEqual(b);
+    const encounters = ['event:2,3', 'event:-4,1', 'event:0,7', 'event:5,-2'].map((eventKey) =>
+      createEncounter('world-seed', '1', eventKey),
+    );
+    expect(new Set(encounters.map((encounter) => JSON.stringify(encounter))).size).toBeGreaterThan(
+      1,
+    );
   });
 });

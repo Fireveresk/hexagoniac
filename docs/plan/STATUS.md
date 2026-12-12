@@ -197,6 +197,13 @@ $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $PWD '.playwright-browsers'
 pnpm.cmd run test:e2e      # 30 passed
 ```
 
+## v0.12 Bestiary & Loot
+
+- новые враги: разбойник, скелет;
+- новые предметы: `elven-bow`, `silver-dagger`, `tower-shield`;
+- расширены сундуки и лавка;
+- 233 unit/integration + 30 E2E.
+
 ## v0.11 Frost & Shrine
 
 - тема/сценарий `frost`;

@@ -64,6 +64,26 @@ export const BESTIARY: readonly EnemyTemplate[] = [
     xpReward: 60,
     goldReward: 35,
   },
+  {
+    key: 'bandit',
+    name: 'Разбойник',
+    maxHp: 18,
+    attack: 2,
+    defense: 2,
+    speed: 5,
+    xpReward: 30,
+    goldReward: 18,
+  },
+  {
+    key: 'skeleton',
+    name: 'Скелет',
+    maxHp: 14,
+    attack: 2,
+    defense: 2,
+    speed: 4,
+    xpReward: 22,
+    goldReward: 10,
+  },
 ];
 
 export interface EncounterOptions {

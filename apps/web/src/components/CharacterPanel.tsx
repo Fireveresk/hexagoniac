@@ -4,7 +4,15 @@ import { type KeyboardEvent, useRef } from 'react';
 import type { MessageKey } from '../i18n/messages';
 import { t } from '../i18n/translator';
 
-const EQUIPPABLE = new Set(['iron-sword', 'steel-sword', 'leather-armor', 'chainmail']);
+const EQUIPPABLE = new Set([
+  'iron-sword',
+  'steel-sword',
+  'elven-bow',
+  'silver-dagger',
+  'leather-armor',
+  'chainmail',
+  'tower-shield',
+]);
 const USABLE = new Set(['healing-herb', 'greater-healing-herb']);
 
 interface CharacterPanelProps {

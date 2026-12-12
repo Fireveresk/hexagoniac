@@ -3,12 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { EQUIPMENT, isEquippable, statsWithEquipment } from '../src/server/equipment.js';
 
 describe('equipment bonuses', () => {
-  it('registers all four equipment pieces', () => {
+  it('registers all equipment pieces', () => {
     expect(Object.keys(EQUIPMENT).sort()).toEqual([
       'chainmail',
+      'elven-bow',
       'iron-sword',
       'leather-armor',
+      'silver-dagger',
       'steel-sword',
+      'tower-shield',
     ]);
     expect(isEquippable('steel-sword')).toBe(true);
     expect(isEquippable('healing-herb')).toBe(false);
