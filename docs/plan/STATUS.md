@@ -203,6 +203,7 @@ pnpm.cmd run test:e2e      # 30 passed
 - квесты: первая победа, завершение подземелья, 100 заработанного золота;
 - прогресс сохраняется в `characters.quests`; награды выдаются один раз;
 - UI-панель квестов;
+- production: backup, миграция `0007`, smoke и quest UI проверены;
 - 226 unit/integration + 30 E2E.
 
 ## v0.4 Merchant & Economy
