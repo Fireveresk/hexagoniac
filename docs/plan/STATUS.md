@@ -197,6 +197,13 @@ $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $PWD '.playwright-browsers'
 pnpm.cmd run test:e2e      # 30 passed
 ```
 
+## v0.15 Map UX
+
+- свободная камера (pan/zoom) и кнопка `Center`;
+- панель «События рядом» со списком видимых событий;
+- враги — красные ромбы, бой открывается из панели/маркера;
+- 235 unit/integration + 30 E2E.
+
 ## v0.14 Ambush
 
 - событие `ambush` с групповым боем;

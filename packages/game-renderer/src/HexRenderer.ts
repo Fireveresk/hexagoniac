@@ -42,6 +42,7 @@ interface RendererState {
   snapshot: RendererSnapshot | null;
   listeners: Set<(coord: Axial) => void>;
   scene: HexScene | null;
+  centered: boolean;
 }
 
 function parseColor(value: string): number {
@@ -151,7 +152,9 @@ class HexScene extends Phaser.Scene {
     const snapshot = this.state.snapshot;
     if (!snapshot) return;
     this.dirty = true;
-    if (!this.cameras.main.zoom || this.cameras.main.zoom === 1) {
+    // Центрируем только при первом снапшоте: после drag/zoom камера свободная.
+    if (!this.state.centered) {
+      this.state.centered = true;
       this.centerOn(snapshot.position);
     }
   }
@@ -166,6 +169,79 @@ class HexScene extends Phaser.Scene {
     if (!this.dirty) return;
     this.dirty = false;
     this.draw();
+  }
+
+  private drawEventMarker(center: { x: number; y: number }, kind: string | undefined): void {
+    const graphics = this.graphics;
+    const radius = this.size * 0.24;
+    const outline = 0x07101f;
+
+    const diamond = (x: number, y: number, r: number) => {
+      graphics.fillStyle(0xff5c5c, 1);
+      graphics.fillPoints(
+        [
+          new Phaser.Math.Vector2(x, y - r),
+          new Phaser.Math.Vector2(x + r, y),
+          new Phaser.Math.Vector2(x, y + r),
+          new Phaser.Math.Vector2(x - r, y),
+        ],
+        true,
+      );
+      graphics.lineStyle(2, outline, 0.8);
+      graphics.strokePoints(
+        [
+          new Phaser.Math.Vector2(x, y - r),
+          new Phaser.Math.Vector2(x + r, y),
+          new Phaser.Math.Vector2(x, y + r),
+          new Phaser.Math.Vector2(x - r, y),
+        ],
+        true,
+      );
+    };
+
+    if (kind === 'battle') {
+      diamond(center.x, center.y, radius);
+      return;
+    }
+    if (kind === 'ambush') {
+      diamond(center.x - radius * 0.55, center.y, radius * 0.8);
+      diamond(center.x + radius * 0.55, center.y, radius * 0.8);
+      return;
+    }
+    if (kind === 'chest') {
+      graphics.fillStyle(0xe0c97a, 1);
+      graphics.fillRect(
+        center.x - radius * 0.8,
+        center.y - radius * 0.6,
+        radius * 1.6,
+        radius * 1.2,
+      );
+      graphics.lineStyle(2, outline, 0.8);
+      graphics.strokeRect(
+        center.x - radius * 0.8,
+        center.y - radius * 0.6,
+        radius * 1.6,
+        radius * 1.2,
+      );
+      return;
+    }
+    if (kind === 'dungeon_entrance') {
+      graphics.fillStyle(0x9c7bd8, 1);
+      graphics.fillCircle(center.x, center.y, radius);
+      graphics.lineStyle(2, outline, 0.8);
+      graphics.strokeCircle(center.x, center.y, radius);
+      return;
+    }
+    if (kind === 'shrine') {
+      graphics.fillStyle(0x7bd6ff, 1);
+      graphics.fillRect(center.x - radius * 0.25, center.y - radius, radius * 0.5, radius * 2);
+      graphics.fillRect(center.x - radius, center.y - radius * 0.25, radius * 2, radius * 0.5);
+      return;
+    }
+    graphics.fillStyle(0xd8b45a, 1);
+    graphics.fillCircle(center.x, center.y, radius);
+    graphics.lineStyle(2, outline, 0.8);
+    graphics.strokeCircle(center.x, center.y, radius);
   }
 
   private draw(): void {
@@ -208,18 +284,7 @@ class HexScene extends Phaser.Scene {
       }
 
       if (cell.eventId) {
-        const eventColor =
-          cell.eventKind === 'treasure'
-            ? 0xd8b45a
-            : cell.eventKind === 'chest'
-              ? 0xe0c97a
-              : cell.eventKind === 'dungeon_entrance'
-                ? 0x9c7bd8
-                : 0xff6b6b;
-        graphics.fillStyle(eventColor, 1);
-        graphics.fillCircle(center.x, center.y, this.size * 0.22);
-        graphics.lineStyle(2, 0x0b1020, 0.7);
-        graphics.strokeCircle(center.x, center.y, this.size * 0.22);
+        this.drawEventMarker(center, cell.eventKind);
       }
     }
 
@@ -238,7 +303,12 @@ export function createHexRenderer(
   palette: RendererPalette,
   size = DEFAULT_HEX_SIZE,
 ): HexRendererHandle {
-  const state: RendererState = { snapshot: null, listeners: new Set(), scene: null };
+  const state: RendererState = {
+    snapshot: null,
+    listeners: new Set(),
+    scene: null,
+    centered: false,
+  };
 
   // StrictMode монтирует эффект дважды: убираем canvas предыдущего экземпляра.
   parent.replaceChildren();

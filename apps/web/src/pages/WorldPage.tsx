@@ -536,6 +536,12 @@ export function WorldPage() {
     }
   }
 
+  function centerMap() {
+    const current = snapshotRef.current;
+    if (!current) return;
+    rendererRef.current?.centerOn(current.position);
+  }
+
   async function openNpc() {
     const current = snapshotRef.current;
     if (!current || busyRef.current) return;
@@ -599,6 +605,19 @@ export function WorldPage() {
     ? dungeon.rooms.find((room) => room.id === dungeon.currentRoomId)
     : undefined;
   const ownedItems = new Set(inventory?.items.map((item) => item.itemKey) ?? []);
+  const visibleEvents = (snapshot?.cells ?? []).filter(
+    (cell) => cell.state === 'visible' && cell.eventId,
+  );
+  const markerColor = (kind: string | undefined) =>
+    kind === 'battle' || kind === 'ambush'
+      ? '#ff5c5c'
+      : kind === 'chest'
+        ? '#e0c97a'
+        : kind === 'dungeon_entrance'
+          ? '#9c7bd8'
+          : kind === 'shrine'
+            ? '#7bd6ff'
+            : '#d8b45a';
 
   if (combat) {
     return (
@@ -675,6 +694,13 @@ export function WorldPage() {
         ) : null}
         <button
           type="button"
+          onClick={centerMap}
+          className="pointer-events-auto rounded-lg border border-[var(--hr-border)] px-2 py-1 text-sm"
+        >
+          {t('world.center')}
+        </button>
+        <button
+          type="button"
           onClick={() => setShowInventory((value) => !value)}
           className="pointer-events-auto rounded-lg border border-[var(--hr-border)] px-2 py-1 text-sm"
         >
@@ -709,6 +735,53 @@ export function WorldPage() {
           {t('npc.toggle')}
         </button>
       </header>
+
+      {!dungeon && !combat ? (
+        <aside
+          aria-label={t('world.eventsNearby')}
+          className="absolute left-4 top-20 z-20 w-[min(18rem,calc(100%-2rem))] space-y-2 rounded-2xl border border-[var(--hr-border)] bg-[var(--hr-surface)]/95 p-3"
+        >
+          <h2 className="text-sm font-semibold">{t('world.eventsNearby')}</h2>
+          {visibleEvents.length === 0 ? (
+            <p className="text-xs text-[var(--hr-muted)]">{t('world.noEventsNearby')}</p>
+          ) : (
+            <ul className="max-h-[38dvh] space-y-1 overflow-y-auto">
+              {visibleEvents.map((cell) => (
+                <li key={cell.eventId}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!cell.eventId) return;
+                      setSelectedEvent({
+                        eventId: cell.eventId,
+                        kind: cell.eventKind ?? 'treasure',
+                        coord: cell.coord,
+                      });
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg border border-[var(--hr-border)] px-2 py-1.5 text-left text-xs hover:bg-[var(--hr-border)]/40"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: markerColor(cell.eventKind) }}
+                    />
+                    <span className="min-w-0 flex-1 truncate">
+                      {t(`event.${cell.eventKind ?? 'treasure'}` as MessageKey)}
+                    </span>
+                    <span className="text-[var(--hr-muted)]">
+                      {cell.coord.q},{cell.coord.r}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="border-t border-[var(--hr-border)] pt-2 text-[11px] text-[var(--hr-muted)]">
+            {t('world.enemyHint')}
+          </p>
+          <p className="text-[11px] text-[var(--hr-muted)]">{t('world.cameraHint')}</p>
+        </aside>
+      ) : null}
 
       {dungeon && dungeonRoom ? (
         <aside
