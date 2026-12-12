@@ -19,6 +19,14 @@ export type CombatStatus = z.infer<typeof CombatStatusSchema>;
 
 export const CombatSideSchema = z.enum(['player', 'enemy']);
 
+export const CombatStatusesSchema = z
+  .object({
+    bleed: z.number().int().min(0).max(9),
+  })
+  .strict();
+
+export type CombatStatuses = z.infer<typeof CombatStatusesSchema>;
+
 export const CombatantSchema = z
   .object({
     id: z.string().min(1).max(64),
@@ -32,6 +40,8 @@ export const CombatantSchema = z
     guarding: z.boolean(),
     boss: z.boolean().optional(),
     enraged: z.boolean().optional(),
+    statuses: CombatStatusesSchema.optional(),
+    weaponBleed: z.number().int().nonnegative().optional(),
     xpReward: z.number().int().nonnegative(),
     goldReward: z.number().int().nonnegative(),
   })
@@ -48,6 +58,7 @@ export const CombatLogEntrySchema = z
       'power_strike',
       'cleave',
       'second_wind',
+      'bleed',
       'defend',
       'retreat',
       'enrage',

@@ -176,6 +176,19 @@ describe('combat engine', () => {
     expect(next.abilityCooldowns.second_wind).toBe(4);
   });
 
+  it('applies weapon bleed and ticks it at the enemy turn', () => {
+    const state = applyCombatAction(
+      build({
+        player: { speed: 100, weaponBleed: 2 },
+        enemy: { maxHp: 20 },
+      }),
+      { type: 'attack', targetId: 'rat' },
+    );
+    const enemy = state.combatants.find((item) => item.id === 'rat');
+    expect(enemy?.statuses.bleed).toBe(1);
+    expect(state.log.some((entry) => entry.action === 'bleed')).toBe(true);
+  });
+
   it('retreat is terminal and grants no rewards', () => {
     const state = applyCombatAction(build(), { type: 'retreat' });
     expect(state.status).toBe('retreat');

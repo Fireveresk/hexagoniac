@@ -117,6 +117,9 @@ export function CombatView({
                 {item.side === 'player' ? t('combat.you') : t('combat.enemy')}
                 {item.boss ? ` · ${t('combat.boss')}` : ''}
                 {item.enraged ? ` · ${t('combat.enraged')}` : ''}
+                {item.statuses?.bleed
+                  ? ` · ${t('combat.bleeding', { turns: item.statuses.bleed })}`
+                  : ''}
                 {item.guarding ? ` · ${t('combat.guarding')}` : ''}
               </span>
             </div>

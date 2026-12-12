@@ -144,8 +144,8 @@
   "character.attack": "Атака",
   "character.defense": "Защита",
   "character.speed": "Скорость",
-  "character.sets": "������ ���������",
-  "set.frostbound": "Frostbound (+1 �����, +1 ������)",
+  "character.sets": "������ ���������",
+  "set.frostbound": "Frostbound (+1 �����, +1 ������)",
   "character.equipment": "Экипировка",
   "character.inventory": "Предметы",
   "character.none": "—",
@@ -197,5 +197,7 @@
   "quest.gold_rush.title": "Золотая жила",
   "quest.gold_rush.description": "Заработайте 100 золота.",
   "common.back": "Назад",
-  "common.loading": "Загрузка…"
+  "common.loading": "Загрузка…",
+  "combat.bleeding": "Кровотечение ({turns})",
+  "combat.action.bleed": "кровоточит"
 }
