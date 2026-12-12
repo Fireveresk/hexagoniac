@@ -22,6 +22,7 @@ interface CombatViewProps {
   readonly busy: boolean;
   readonly error: string | null;
   readonly onAttack: (targetId: string) => void;
+  readonly onPowerStrike: (targetId: string) => void;
   readonly onDefend: () => void;
   readonly onRetreat: () => void;
   readonly onFinish: () => void;
@@ -39,6 +40,7 @@ export function CombatView({
   busy,
   error,
   onAttack,
+  onPowerStrike,
   onDefend,
   onRetreat,
   onFinish,
@@ -50,6 +52,7 @@ export function CombatView({
     : (enemies[0]?.id ?? null);
   const terminal = TERMINAL.has(combat.status);
   const yourTurn = combat.status === 'actor_turn' && !busy;
+  const powerCooldown = combat.abilityCooldowns?.power_strike ?? 0;
 
   const ordered = combat.initiative
     .map((id) => combat.combatants.find((item) => item.id === id))
@@ -151,6 +154,16 @@ export function CombatView({
               className="rounded-lg bg-[var(--hr-accent)] px-4 py-2 text-sm font-semibold text-[#07101f] disabled:opacity-50"
             >
               {t('combat.attack')}
+            </button>
+            <button
+              type="button"
+              disabled={!yourTurn || !selectedTarget || powerCooldown > 0}
+              onClick={() => selectedTarget && onPowerStrike(selectedTarget)}
+              className="rounded-lg border border-[var(--hr-accent)] px-4 py-2 text-sm font-semibold disabled:opacity-50"
+            >
+              {powerCooldown > 0
+                ? t('combat.powerCooldown', { turns: powerCooldown })
+                : t('combat.powerStrike')}
             </button>
             <button
               type="button"

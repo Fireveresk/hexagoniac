@@ -562,6 +562,7 @@ export function WorldPage() {
         busy={busy}
         error={error}
         onAttack={(targetId) => void performCombatAction({ type: 'attack', targetId })}
+        onPowerStrike={(targetId) => void performCombatAction({ type: 'power_strike', targetId })}
         onDefend={() => void performCombatAction({ type: 'defend' })}
         onRetreat={() => void performCombatAction({ type: 'retreat' })}
         onFinish={finishCombat}

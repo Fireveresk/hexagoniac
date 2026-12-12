@@ -121,6 +121,22 @@ describe('combat engine', () => {
     expect(state).toEqual(before);
   });
 
+  it('power strike deals more damage and goes on cooldown', () => {
+    const options = { player: { attack: 4, speed: 100 }, enemy: { maxHp: 100 } };
+    const normal = applyCombatAction(build(options), { type: 'attack', targetId: 'rat' });
+    const powered = applyCombatAction(build(options), {
+      type: 'power_strike',
+      targetId: 'rat',
+    });
+    const normalDamage = normal.log.find((entry) => entry.actorId === 'player')?.damage ?? 0;
+    const poweredDamage = powered.log.find((entry) => entry.actorId === 'player')?.damage ?? 0;
+    expect(poweredDamage).toBeGreaterThan(normalDamage);
+    expect(powered.abilityCooldowns.power_strike).toBe(2);
+    expect(() => applyCombatAction(powered, { type: 'power_strike', targetId: 'rat' })).toThrow(
+      CombatError,
+    );
+  });
+
   it('retreat is terminal and grants no rewards', () => {
     const state = applyCombatAction(build(), { type: 'retreat' });
     expect(state.status).toBe('retreat');

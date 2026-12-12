@@ -77,6 +77,7 @@ export function toCombatSnapshot(
     activeCombatantId: state.initiative[state.turnIndex] ?? null,
     combatants: state.combatants,
     log: state.log,
+    abilityCooldowns: state.abilityCooldowns ?? {},
     ...(state.rewards ? { rewards: state.rewards } : {}),
     revision,
   });

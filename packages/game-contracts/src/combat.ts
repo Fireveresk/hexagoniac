@@ -41,7 +41,7 @@ export const CombatLogEntrySchema = z
   .object({
     round: z.number().int().positive(),
     actorId: z.string().min(1),
-    action: z.enum(['attack', 'defend', 'retreat']),
+    action: z.enum(['attack', 'power_strike', 'defend', 'retreat']),
     targetId: z.string().min(1).optional(),
     damage: z.number().int().nonnegative(),
     hpBefore: z.number().int().nonnegative(),
@@ -74,6 +74,7 @@ export const CombatSnapshotSchema = z
     activeCombatantId: z.string().min(1).nullable(),
     combatants: z.array(CombatantSchema).min(1).max(8),
     log: z.array(CombatLogEntrySchema).max(500),
+    abilityCooldowns: z.record(z.string(), z.number().int().nonnegative()).optional(),
     rewards: CombatRewardsSchema.optional(),
     revision: z.number().int().nonnegative(),
   })
@@ -83,6 +84,7 @@ export type CombatSnapshot = z.infer<typeof CombatSnapshotSchema>;
 
 export const CombatActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('attack'), targetId: z.string().min(1) }).strict(),
+  z.object({ type: z.literal('power_strike'), targetId: z.string().min(1) }).strict(),
   z.object({ type: z.literal('defend') }).strict(),
   z.object({ type: z.literal('retreat') }).strict(),
 ]);

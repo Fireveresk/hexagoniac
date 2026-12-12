@@ -13,6 +13,7 @@ export type CombatStatus =
 
 export type CombatAction =
   | { readonly type: 'attack'; readonly targetId: string }
+  | { readonly type: 'power_strike'; readonly targetId: string }
   | { readonly type: 'defend' }
   | { readonly type: 'retreat' };
 
@@ -58,6 +59,7 @@ export interface CombatState {
   readonly combatants: readonly Combatant[];
   readonly log: readonly CombatLogEntry[];
   readonly rngState: RngState;
+  readonly abilityCooldowns: Readonly<Record<string, number>>;
   readonly rewards?: CombatRewards;
 }
 
@@ -111,8 +113,12 @@ function damageRoll(
   attacker: Combatant,
   defender: Combatant,
   rng: ReturnType<typeof createRng>,
+  power = 1,
 ): number {
-  const raw = Math.max(1, attacker.attack * 2 - defender.defense + rng.nextInt(0, 2));
+  const raw = Math.max(
+    1,
+    Math.floor(attacker.attack * 2 * power) - defender.defense + rng.nextInt(0, 2),
+  );
   return defender.guarding ? Math.max(1, Math.floor(raw / 2)) : raw;
 }
 
@@ -186,6 +192,7 @@ export function createCombat(input: {
     combatants: all,
     log: [],
     rngState: rng.state(),
+    abilityCooldowns: {},
   };
 
   return advance({ ...base, status: 'round_started' });
@@ -255,6 +262,16 @@ function advance(state: CombatState): CombatState {
   throw new CombatError('INVALID_STATE', 'Бой не смог дойти до хода игрока');
 }
 
+function tickCooldowns(
+  cooldowns: Readonly<Record<string, number>> | undefined,
+): Record<string, number> {
+  const next: Record<string, number> = {};
+  for (const [key, value] of Object.entries(cooldowns ?? {})) {
+    if (value > 1) next[key] = value - 1;
+  }
+  return next;
+}
+
 function requirePlayerTurn(state: CombatState): Combatant {
   if (state.status !== 'actor_turn') {
     throw new CombatError('INVALID_STATE', `Сейчас не ход игрока: ${state.status}`);
@@ -272,10 +289,12 @@ export function applyCombatAction(state: CombatState, action: CombatAction): Com
     throw new CombatError('INVALID_STATE', 'Бой уже завершён');
   }
   const player = requirePlayerTurn(state);
+  const cooldowns = tickCooldowns(state.abilityCooldowns);
 
   if (action.type === 'retreat') {
     const next: CombatState = {
       ...state,
+      abilityCooldowns: cooldowns,
       status: 'retreat',
       log: [
         ...state.log,
@@ -295,7 +314,7 @@ export function applyCombatAction(state: CombatState, action: CombatAction): Com
 
   if (action.type === 'defend') {
     const guarded: Combatant = { ...player, guarding: true };
-    let next = withCombatant(state, guarded);
+    let next = withCombatant({ ...state, abilityCooldowns: cooldowns }, guarded);
     next = {
       ...next,
       status: 'action_resolved',
@@ -322,21 +341,27 @@ export function applyCombatAction(state: CombatState, action: CombatAction): Com
   if (target.hp <= 0) {
     throw new CombatError('UNKNOWN_TARGET', 'Цель уже побеждена');
   }
+  if (action.type === 'power_strike' && (state.abilityCooldowns?.power_strike ?? 0) > 0) {
+    throw new CombatError('INVALID_ACTION', 'Приём ещё не восстановился');
+  }
 
   const rng = createRng(state.rngState);
-  const damage = damageRoll(player, target, rng);
+  const damage = damageRoll(player, target, rng, action.type === 'power_strike' ? 1.5 : 1);
   const hpAfter = Math.max(0, target.hp - damage);
-  let next = withCombatant(state, { ...target, hp: hpAfter });
+  let next = withCombatant({ ...state, abilityCooldowns: cooldowns }, { ...target, hp: hpAfter });
   next = {
     ...next,
     status: 'action_resolved',
+    ...(action.type === 'power_strike'
+      ? { abilityCooldowns: { ...cooldowns, power_strike: 2 } }
+      : {}),
     rngState: rng.state(),
     log: [
       ...next.log,
       {
         round: next.round,
         actorId: player.id,
-        action: 'attack',
+        action: action.type,
         targetId: target.id,
         damage,
         hpBefore: target.hp,
