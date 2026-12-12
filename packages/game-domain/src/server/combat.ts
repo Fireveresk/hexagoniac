@@ -15,6 +15,7 @@ export type CombatAction =
   | { readonly type: 'attack'; readonly targetId: string }
   | { readonly type: 'power_strike'; readonly targetId: string }
   | { readonly type: 'cleave' }
+  | { readonly type: 'second_wind' }
   | { readonly type: 'defend' }
   | { readonly type: 'retreat' };
 
@@ -334,6 +335,36 @@ export function applyCombatAction(state: CombatState, action: CombatAction): Com
       ],
     };
     return next;
+  }
+
+  if (action.type === 'second_wind') {
+    if ((state.abilityCooldowns?.second_wind ?? 0) > 0) {
+      throw new CombatError('INVALID_ACTION', 'Второе дыхание ещё не восстановилось');
+    }
+    if (player.hp >= player.maxHp) {
+      throw new CombatError('INVALID_ACTION', 'Здоровье уже полное');
+    }
+    const hpAfter = Math.min(player.maxHp, player.hp + 4);
+    let next: CombatState = {
+      ...withCombatant(state, { ...player, hp: hpAfter }),
+      abilityCooldowns: { ...cooldowns, second_wind: 4 },
+      status: 'action_resolved',
+      log: [
+        ...state.log,
+        {
+          round: state.round,
+          actorId: player.id,
+          action: 'second_wind',
+          damage: 0,
+          hpBefore: player.hp,
+          hpAfter,
+          state: 'action_resolved',
+        },
+      ],
+    };
+    next = terminalState(next);
+    if (isTerminal(next.status)) return next;
+    return advance(next);
   }
 
   if (action.type === 'cleave') {

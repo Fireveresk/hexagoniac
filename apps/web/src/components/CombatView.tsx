@@ -26,6 +26,7 @@ interface CombatViewProps {
   readonly onAttack: (targetId: string) => void;
   readonly onPowerStrike: (targetId: string) => void;
   readonly onCleave: () => void;
+  readonly onSecondWind: () => void;
   readonly onDefend: () => void;
   readonly onRetreat: () => void;
   readonly onFinish: () => void;
@@ -45,6 +46,7 @@ export function CombatView({
   onAttack,
   onPowerStrike,
   onCleave,
+  onSecondWind,
   onDefend,
   onRetreat,
   onFinish,
@@ -58,6 +60,8 @@ export function CombatView({
   const yourTurn = combat.status === 'actor_turn' && !busy;
   const powerCooldown = combat.abilityCooldowns?.power_strike ?? 0;
   const cleaveCooldown = combat.abilityCooldowns?.cleave ?? 0;
+  const secondWindCooldown = combat.abilityCooldowns?.second_wind ?? 0;
+  const player = combat.combatants.find((item) => item.side === 'player');
 
   const ordered = combat.initiative
     .map((id) => combat.combatants.find((item) => item.id === id))
@@ -181,6 +185,16 @@ export function CombatView({
               {cleaveCooldown > 0
                 ? t('combat.cleaveCooldown', { turns: cleaveCooldown })
                 : t('combat.cleave')}
+            </button>
+            <button
+              type="button"
+              disabled={!yourTurn || secondWindCooldown > 0 || !player || player.hp >= player.maxHp}
+              onClick={onSecondWind}
+              className="rounded-lg border border-[var(--hr-border)] px-4 py-2 text-sm disabled:opacity-50"
+            >
+              {secondWindCooldown > 0
+                ? t('combat.secondWindCooldown', { turns: secondWindCooldown })
+                : t('combat.secondWind')}
             </button>
             <button
               type="button"

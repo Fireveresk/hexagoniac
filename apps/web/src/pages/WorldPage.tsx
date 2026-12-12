@@ -609,6 +609,7 @@ export function WorldPage() {
         onAttack={(targetId) => void performCombatAction({ type: 'attack', targetId })}
         onPowerStrike={(targetId) => void performCombatAction({ type: 'power_strike', targetId })}
         onCleave={() => void performCombatAction({ type: 'cleave' })}
+        onSecondWind={() => void performCombatAction({ type: 'second_wind' })}
         onDefend={() => void performCombatAction({ type: 'defend' })}
         onRetreat={() => void performCombatAction({ type: 'retreat' })}
         onFinish={finishCombat}

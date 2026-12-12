@@ -43,7 +43,15 @@ export const CombatLogEntrySchema = z
   .object({
     round: z.number().int().positive(),
     actorId: z.string().min(1),
-    action: z.enum(['attack', 'power_strike', 'cleave', 'defend', 'retreat', 'enrage']),
+    action: z.enum([
+      'attack',
+      'power_strike',
+      'cleave',
+      'second_wind',
+      'defend',
+      'retreat',
+      'enrage',
+    ]),
     targetId: z.string().min(1).optional(),
     damage: z.number().int().nonnegative(),
     hpBefore: z.number().int().nonnegative(),
@@ -88,6 +96,7 @@ export const CombatActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('attack'), targetId: z.string().min(1) }).strict(),
   z.object({ type: z.literal('power_strike'), targetId: z.string().min(1) }).strict(),
   z.object({ type: z.literal('cleave') }).strict(),
+  z.object({ type: z.literal('second_wind') }).strict(),
   z.object({ type: z.literal('defend') }).strict(),
   z.object({ type: z.literal('retreat') }).strict(),
 ]);

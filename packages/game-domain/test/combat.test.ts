@@ -163,6 +163,19 @@ describe('combat engine', () => {
     expect(next.abilityCooldowns.cleave).toBe(3);
   });
 
+  it('second wind heals and goes on cooldown', () => {
+    const state = build({
+      player: { speed: 1 },
+      enemy: { speed: 100, attack: 5 },
+    });
+    const before = state.combatants.find((item) => item.side === 'player')?.hp ?? 0;
+    expect(before).toBeLessThan(20);
+    const next = applyCombatAction(state, { type: 'second_wind' });
+    const healing = next.log.find((entry) => entry.action === 'second_wind');
+    expect(healing?.hpAfter ?? 0).toBeGreaterThan(before);
+    expect(next.abilityCooldowns.second_wind).toBe(4);
+  });
+
   it('retreat is terminal and grants no rewards', () => {
     const state = applyCombatAction(build(), { type: 'retreat' });
     expect(state.status).toBe('retreat');
