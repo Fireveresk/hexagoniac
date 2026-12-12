@@ -53,6 +53,7 @@ export function WorldPage() {
   const [showQuests, setShowQuests] = useState(false);
   const [showNpc, setShowNpc] = useState(false);
   const [showInventory, setShowInventory] = useState(false);
+  const [showEvents, setShowEvents] = useState(false);
   const [showCharacter, setShowCharacter] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<SelectedEvent | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -739,47 +740,62 @@ export function WorldPage() {
       {!dungeon && !combat ? (
         <aside
           aria-label={t('world.eventsNearby')}
-          className="absolute left-4 top-20 z-20 w-[min(18rem,calc(100%-2rem))] space-y-2 rounded-2xl border border-[var(--hr-border)] bg-[var(--hr-surface)]/95 p-3"
+          className="absolute left-4 top-20 z-20 w-[min(18rem,calc(100%-2rem))] rounded-2xl border border-[var(--hr-border)] bg-[var(--hr-surface)]/95 p-3"
         >
-          <h2 className="text-sm font-semibold">{t('world.eventsNearby')}</h2>
-          {visibleEvents.length === 0 ? (
-            <p className="text-xs text-[var(--hr-muted)]">{t('world.noEventsNearby')}</p>
-          ) : (
-            <ul className="max-h-[38dvh] space-y-1 overflow-y-auto">
-              {visibleEvents.map((cell) => (
-                <li key={cell.eventId}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!cell.eventId) return;
-                      setSelectedEvent({
-                        eventId: cell.eventId,
-                        kind: cell.eventKind ?? 'treasure',
-                        coord: cell.coord,
-                      });
-                    }}
-                    className="flex w-full items-center gap-2 rounded-lg border border-[var(--hr-border)] px-2 py-1.5 text-left text-xs hover:bg-[var(--hr-border)]/40"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: markerColor(cell.eventKind) }}
-                    />
-                    <span className="min-w-0 flex-1 truncate">
-                      {t(`event.${cell.eventKind ?? 'treasure'}` as MessageKey)}
-                    </span>
-                    <span className="text-[var(--hr-muted)]">
-                      {cell.coord.q},{cell.coord.r}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="border-t border-[var(--hr-border)] pt-2 text-[11px] text-[var(--hr-muted)]">
-            {t('world.enemyHint')}
-          </p>
-          <p className="text-[11px] text-[var(--hr-muted)]">{t('world.cameraHint')}</p>
+          <button
+            type="button"
+            aria-expanded={showEvents}
+            aria-controls="nearby-events"
+            onClick={() => setShowEvents((value) => !value)}
+            className="flex w-full items-center justify-between gap-2 text-left text-sm font-semibold"
+          >
+            <span>
+              {t('world.eventsNearby')} ({visibleEvents.length})
+            </span>
+            <span aria-hidden="true">{showEvents ? '▾' : '▸'}</span>
+          </button>
+          {showEvents ? (
+            <div id="nearby-events" className="mt-2 space-y-2">
+              {visibleEvents.length === 0 ? (
+                <p className="text-xs text-[var(--hr-muted)]">{t('world.noEventsNearby')}</p>
+              ) : (
+                <ul className="max-h-[38dvh] space-y-1 overflow-y-auto">
+                  {visibleEvents.map((cell) => (
+                    <li key={cell.eventId}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!cell.eventId) return;
+                          setSelectedEvent({
+                            eventId: cell.eventId,
+                            kind: cell.eventKind ?? 'treasure',
+                            coord: cell.coord,
+                          });
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg border border-[var(--hr-border)] px-2 py-1.5 text-left text-xs hover:bg-[var(--hr-border)]/40"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: markerColor(cell.eventKind) }}
+                        />
+                        <span className="min-w-0 flex-1 truncate">
+                          {t(`event.${cell.eventKind ?? 'treasure'}` as MessageKey)}
+                        </span>
+                        <span className="text-[var(--hr-muted)]">
+                          {cell.coord.q},{cell.coord.r}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="border-t border-[var(--hr-border)] pt-2 text-[11px] text-[var(--hr-muted)]">
+                {t('world.enemyHint')}
+              </p>
+              <p className="text-[11px] text-[var(--hr-muted)]">{t('world.cameraHint')}</p>
+            </div>
+          ) : null}
         </aside>
       ) : null}
 

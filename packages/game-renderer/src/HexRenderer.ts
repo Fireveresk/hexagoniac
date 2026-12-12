@@ -142,10 +142,18 @@ class HexScene extends Phaser.Scene {
 
     this.scale.on('resize', () => {
       this.dirty = true;
+      this.time.delayedCall(0, () => {
+        this.dirty = true;
+      });
     });
 
     this.state.scene = this;
     this.applySnapshot();
+    // Первый кадр после пересоздания сцены может использовать ещё не
+    // обновлённый camera.worldView; повторный redraw убирает «тёмный» кадр.
+    this.time.delayedCall(80, () => {
+      this.dirty = true;
+    });
   }
 
   applySnapshot(): void {
