@@ -645,159 +645,161 @@ export function WorldPage() {
         <div ref={containerRef} className="absolute inset-0" aria-label="World map" />
       )}
 
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-1 bg-black/45 px-4 py-3 backdrop-blur">
-        <Link
-          to="/worlds"
-          className="pointer-events-auto rounded-lg border border-[var(--hr-border)] px-2 py-1 text-sm"
-        >
-          ← {t('common.back')}
-        </Link>
-        {dungeon ? (
-          <>
-            <span className="text-sm">
-              {t('dungeon.room', {
-                current: dungeon.currentRoomId + 1,
-                total: dungeon.rooms.length,
-              })}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col items-start">
+        <header className="pointer-events-none flex w-full flex-wrap items-center gap-x-3 gap-y-1 bg-black/45 px-4 py-3 backdrop-blur">
+          <Link
+            to="/worlds"
+            className="pointer-events-auto rounded-lg border border-[var(--hr-border)] px-2 py-1 text-sm"
+          >
+            ← {t('common.back')}
+          </Link>
+          {dungeon ? (
+            <>
+              <span className="text-sm">
+                {t('dungeon.room', {
+                  current: dungeon.currentRoomId + 1,
+                  total: dungeon.rooms.length,
+                })}
+              </span>
+              <button
+                type="button"
+                onClick={() => void leaveDungeon()}
+                disabled={busy || (dungeon.currentRoomId !== 0 && !dungeon.completed)}
+                className="pointer-events-auto rounded-lg border border-[var(--hr-border)] px-2 py-1 text-sm disabled:opacity-50"
+              >
+                {t('dungeon.exit')}
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="text-sm">
+                {snapshot
+                  ? t('world.position', { q: snapshot.position.q, r: snapshot.position.r })
+                  : t('common.loading')}
+              </span>
+              {snapshot ? (
+                <>
+                  <span className="text-xs text-[var(--hr-muted)]">
+                    {t('world.revision', { revision: snapshot.revision })}
+                  </span>
+                  <span className="text-xs text-[var(--hr-muted)]">
+                    {t('world.moves', { count: snapshot.legalMoves.length })}
+                  </span>
+                </>
+              ) : null}
+            </>
+          )}
+          {snapshot ? (
+            <span className="text-xs text-[var(--hr-muted)]">
+              {t('inventory.gold', { gold: snapshot.character.gold })}
             </span>
-            <button
-              type="button"
-              onClick={() => void leaveDungeon()}
-              disabled={busy || (dungeon.currentRoomId !== 0 && !dungeon.completed)}
-              className="pointer-events-auto rounded-lg border border-[var(--hr-border)] px-2 py-1 text-sm disabled:opacity-50"
-            >
-              {t('dungeon.exit')}
-            </button>
-          </>
-        ) : (
-          <>
-            <span className="text-sm">
-              {snapshot
-                ? t('world.position', { q: snapshot.position.q, r: snapshot.position.r })
-                : t('common.loading')}
-            </span>
-            {snapshot ? (
-              <>
-                <span className="text-xs text-[var(--hr-muted)]">
-                  {t('world.revision', { revision: snapshot.revision })}
-                </span>
-                <span className="text-xs text-[var(--hr-muted)]">
-                  {t('world.moves', { count: snapshot.legalMoves.length })}
-                </span>
-              </>
-            ) : null}
-          </>
-        )}
-        {snapshot ? (
-          <span className="text-xs text-[var(--hr-muted)]">
-            {t('inventory.gold', { gold: snapshot.character.gold })}
-          </span>
-        ) : null}
-        <button
-          type="button"
-          onClick={centerMap}
-          className="pointer-events-auto rounded-lg border border-[var(--hr-border)] px-2 py-1 text-sm"
-        >
-          {t('world.center')}
-        </button>
-        <button
-          type="button"
-          onClick={() => setShowInventory((value) => !value)}
-          className="pointer-events-auto rounded-lg border border-[var(--hr-border)] px-2 py-1 text-sm"
-        >
-          {t('inventory.toggle')}
-        </button>
-        <button
-          type="button"
-          onClick={() => setShowCharacter((value) => !value)}
-          className="pointer-events-auto rounded-lg border border-[var(--hr-border)] px-2 py-1 text-sm"
-        >
-          {t('character.toggle')}
-        </button>
-        <button
-          type="button"
-          onClick={() => void openShop()}
-          className="pointer-events-auto rounded-lg border border-[var(--hr-border)] px-2 py-1 text-sm"
-        >
-          {t('shop.toggle')}
-        </button>
-        <button
-          type="button"
-          onClick={() => void openQuests()}
-          className="pointer-events-auto rounded-lg border border-[var(--hr-border)] px-2 py-1 text-sm"
-        >
-          {t('quest.toggle')}
-        </button>
-        <button
-          type="button"
-          onClick={() => void openNpc()}
-          className="pointer-events-auto rounded-lg border border-[var(--hr-border)] px-2 py-1 text-sm"
-        >
-          {t('npc.toggle')}
-        </button>
-      </header>
-
-      {!dungeon && !combat ? (
-        <aside
-          aria-label={t('world.eventsNearby')}
-          className="absolute left-4 top-20 z-20 w-[min(18rem,calc(100%-2rem))] rounded-2xl border border-[var(--hr-border)] bg-[var(--hr-surface)]/95 p-3"
-        >
+          ) : null}
           <button
             type="button"
-            aria-expanded={showEvents}
-            aria-controls="nearby-events"
-            onClick={() => setShowEvents((value) => !value)}
-            className="flex w-full items-center justify-between gap-2 text-left text-sm font-semibold"
+            onClick={centerMap}
+            className="pointer-events-auto rounded-lg border border-[var(--hr-border)] px-2 py-1 text-sm"
           >
-            <span>
-              {t('world.eventsNearby')} ({visibleEvents.length})
-            </span>
-            <span aria-hidden="true">{showEvents ? '▾' : '▸'}</span>
+            {t('world.center')}
           </button>
-          {showEvents ? (
-            <div id="nearby-events" className="mt-2 space-y-2">
-              {visibleEvents.length === 0 ? (
-                <p className="text-xs text-[var(--hr-muted)]">{t('world.noEventsNearby')}</p>
-              ) : (
-                <ul className="max-h-[38dvh] space-y-1 overflow-y-auto">
-                  {visibleEvents.map((cell) => (
-                    <li key={cell.eventId}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (!cell.eventId) return;
-                          setSelectedEvent({
-                            eventId: cell.eventId,
-                            kind: cell.eventKind ?? 'treasure',
-                            coord: cell.coord,
-                          });
-                        }}
-                        className="flex w-full items-center gap-2 rounded-lg border border-[var(--hr-border)] px-2 py-1.5 text-left text-xs hover:bg-[var(--hr-border)]/40"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="h-2.5 w-2.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: markerColor(cell.eventKind) }}
-                        />
-                        <span className="min-w-0 flex-1 truncate">
-                          {t(`event.${cell.eventKind ?? 'treasure'}` as MessageKey)}
-                        </span>
-                        <span className="text-[var(--hr-muted)]">
-                          {cell.coord.q},{cell.coord.r}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <p className="border-t border-[var(--hr-border)] pt-2 text-[11px] text-[var(--hr-muted)]">
-                {t('world.enemyHint')}
-              </p>
-              <p className="text-[11px] text-[var(--hr-muted)]">{t('world.cameraHint')}</p>
-            </div>
-          ) : null}
-        </aside>
-      ) : null}
+          <button
+            type="button"
+            onClick={() => setShowInventory((value) => !value)}
+            className="pointer-events-auto rounded-lg border border-[var(--hr-border)] px-2 py-1 text-sm"
+          >
+            {t('inventory.toggle')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowCharacter((value) => !value)}
+            className="pointer-events-auto rounded-lg border border-[var(--hr-border)] px-2 py-1 text-sm"
+          >
+            {t('character.toggle')}
+          </button>
+          <button
+            type="button"
+            onClick={() => void openShop()}
+            className="pointer-events-auto rounded-lg border border-[var(--hr-border)] px-2 py-1 text-sm"
+          >
+            {t('shop.toggle')}
+          </button>
+          <button
+            type="button"
+            onClick={() => void openQuests()}
+            className="pointer-events-auto rounded-lg border border-[var(--hr-border)] px-2 py-1 text-sm"
+          >
+            {t('quest.toggle')}
+          </button>
+          <button
+            type="button"
+            onClick={() => void openNpc()}
+            className="pointer-events-auto rounded-lg border border-[var(--hr-border)] px-2 py-1 text-sm"
+          >
+            {t('npc.toggle')}
+          </button>
+        </header>
+
+        {!dungeon && !combat ? (
+          <aside
+            aria-label={t('world.eventsNearby')}
+            className="pointer-events-auto m-4 w-[min(18rem,calc(100%-2rem))] rounded-2xl border border-[var(--hr-border)] bg-[var(--hr-surface)]/95 p-3"
+          >
+            <button
+              type="button"
+              aria-expanded={showEvents}
+              aria-controls="nearby-events"
+              onClick={() => setShowEvents((value) => !value)}
+              className="flex w-full items-center justify-between gap-2 text-left text-sm font-semibold"
+            >
+              <span>
+                {t('world.eventsNearby')} ({visibleEvents.length})
+              </span>
+              <span aria-hidden="true">{showEvents ? '▾' : '▸'}</span>
+            </button>
+            {showEvents ? (
+              <div id="nearby-events" className="mt-2 space-y-2">
+                {visibleEvents.length === 0 ? (
+                  <p className="text-xs text-[var(--hr-muted)]">{t('world.noEventsNearby')}</p>
+                ) : (
+                  <ul className="max-h-[38dvh] space-y-1 overflow-y-auto">
+                    {visibleEvents.map((cell) => (
+                      <li key={cell.eventId}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!cell.eventId) return;
+                            setSelectedEvent({
+                              eventId: cell.eventId,
+                              kind: cell.eventKind ?? 'treasure',
+                              coord: cell.coord,
+                            });
+                          }}
+                          className="flex w-full items-center gap-2 rounded-lg border border-[var(--hr-border)] px-2 py-1.5 text-left text-xs hover:bg-[var(--hr-border)]/40"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="h-2.5 w-2.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: markerColor(cell.eventKind) }}
+                          />
+                          <span className="min-w-0 flex-1 truncate">
+                            {t(`event.${cell.eventKind ?? 'treasure'}` as MessageKey)}
+                          </span>
+                          <span className="text-[var(--hr-muted)]">
+                            {cell.coord.q},{cell.coord.r}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="border-t border-[var(--hr-border)] pt-2 text-[11px] text-[var(--hr-muted)]">
+                  {t('world.enemyHint')}
+                </p>
+                <p className="text-[11px] text-[var(--hr-muted)]">{t('world.cameraHint')}</p>
+              </div>
+            ) : null}
+          </aside>
+        ) : null}
+      </div>
 
       {dungeon && dungeonRoom ? (
         <aside
