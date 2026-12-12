@@ -401,7 +401,11 @@ export async function startDungeonCombat(
       world.seed,
       world.worldgenVersion,
       `dungeon:${activeDungeon.id}:${room.id}`,
-      { boss: room.kind === 'boss', tier: character.level || 1 },
+      {
+        boss: room.kind === 'boss',
+        group: room.kind === 'normal' && room.id % 3 === 1,
+        tier: character.level || 1,
+      },
     );
     const combatState = createCombat({
       combatId,

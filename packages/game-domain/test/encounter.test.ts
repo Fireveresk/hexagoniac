@@ -23,6 +23,14 @@ describe('encounter generation', () => {
     expect(boss?.xpReward).toBe(120);
   });
 
+  it('creates a group of two weaker enemies', () => {
+    const group = createEncounter('seed', '1', 'dungeon:group', { group: true, tier: 1 });
+    expect(group).toHaveLength(2);
+    expect(new Set(group.map((enemy) => enemy.id)).size).toBe(2);
+    expect(group.every((enemy) => enemy.maxHp < 20)).toBe(true);
+    expect(group.every((enemy) => enemy.attack >= 1)).toBe(true);
+  });
+
   it('scales enemies by tier', () => {
     const levelOne = createEncounter('seed', '1', 'dungeon:room', { tier: 1 })[0];
     const levelThree = createEncounter('seed', '1', 'dungeon:room', { tier: 3 })[0];

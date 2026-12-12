@@ -71,6 +71,8 @@ export interface EncounterOptions {
   readonly boss?: boolean;
   /** Уровень сложности; 1 — стартовый. */
   readonly tier?: number;
+  /** Групповой бой: два ослабленных врага вместо одного. */
+  readonly group?: boolean;
 }
 
 /**
@@ -84,8 +86,8 @@ export function createEncounter(
   options: EncounterOptions = {},
 ): CombatantInput[] {
   const rng = createStream(seed, worldgenVersion, 'combat', `encounter:${eventKey}`);
-  // MVP: один враг на событие. Группы и баланс — HR-309.
-  const count = 1;
+  // MVP: один враг на событие; групповые комнаты дают двух ослабленных врагов.
+  const count = options.group ? 2 : 1;
   const tier = Math.max(1, options.tier ?? 1);
   const available =
     options.boss || tier > 1 ? BESTIARY : BESTIARY.filter((enemy) => enemy.key !== 'troll');
@@ -98,16 +100,27 @@ export function createEncounter(
       : pool[index % pool.length];
     if (!template) break;
     const bossScale = options.boss ? 0.8 : 1;
+    const groupScale = options.group ? 0.55 : 1;
     enemies.push({
       id: `${template.key}-${index + 1}`,
       name: template.name,
       side: 'enemy',
-      maxHp: Math.round((template.maxHp + (tier - 1) * 8) * bossScale),
-      attack: Math.max(1, template.attack - (options.boss ? 1 : 0) + Math.floor((tier - 1) / 2)),
+      maxHp: Math.round((template.maxHp + (tier - 1) * 8) * bossScale * groupScale),
+      attack: Math.max(
+        1,
+        template.attack -
+          (options.boss ? 1 : 0) -
+          (options.group ? 1 : 0) +
+          Math.floor((tier - 1) / 2),
+      ),
       defense: template.defense + Math.floor((tier - 1) / 3),
       speed: template.speed + (options.boss ? 1 : 0),
-      xpReward: Math.round(template.xpReward * (options.boss ? 2 : 1) + (tier - 1) * 5),
-      goldReward: Math.round(template.goldReward * (options.boss ? 2 : 1) + (tier - 1)),
+      xpReward: Math.round(
+        (template.xpReward * (options.boss ? 2 : 1) + (tier - 1) * 5) * (options.group ? 0.6 : 1),
+      ),
+      goldReward: Math.round(
+        (template.goldReward * (options.boss ? 2 : 1) + (tier - 1)) * (options.group ? 0.6 : 1),
+      ),
     });
   }
 
