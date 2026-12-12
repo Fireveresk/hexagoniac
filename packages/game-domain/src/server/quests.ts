@@ -11,6 +11,8 @@ export interface QuestDefinition {
   readonly target: number;
   readonly rewardGold: number;
   readonly rewardItems: readonly QuestRewardItem[];
+  /** false — квест выдаёт NPC, до принятия прогресс не растёт. */
+  readonly autoAccept?: boolean;
 }
 
 /** Первая цепочка целей: бой, подземелье, экономика. */
@@ -36,11 +38,20 @@ export const QUESTS: readonly QuestDefinition[] = [
     rewardGold: 30,
     rewardItems: [],
   },
+  {
+    id: 'elder_hunt',
+    metric: 'defeat_enemy',
+    target: 5,
+    rewardGold: 40,
+    rewardItems: [{ itemKey: 'greater-healing-herb', quantity: 1 }],
+    autoAccept: false,
+  },
 ];
 
 export interface QuestProgress {
   readonly progress: number;
   readonly claimed: boolean;
+  readonly accepted?: boolean | undefined;
 }
 
 export type QuestState = Record<string, QuestProgress>;
@@ -68,10 +79,12 @@ export function advanceQuestProgress(
   for (const quest of QUESTS) {
     if (quest.metric !== metric) continue;
     const current = next[quest.id] ?? { progress: 0, claimed: false };
+    if (quest.autoAccept === false && current.accepted !== true) continue;
     if (current.claimed || current.progress >= quest.target) continue;
     next[quest.id] = {
       progress: Math.min(quest.target, current.progress + amount),
       claimed: current.claimed,
+      accepted: current.accepted,
     };
   }
   return next;
@@ -84,6 +97,16 @@ export function claimQuestState(
   const next: QuestState = { ...(state ?? {}) };
   const current = next[quest.id] ?? { progress: 0, claimed: false };
   if (current.claimed || current.progress < quest.target) return next;
-  next[quest.id] = { progress: current.progress, claimed: true };
+  next[quest.id] = { progress: current.progress, claimed: true, accepted: true };
+  return next;
+}
+
+export function acceptQuestState(
+  state: QuestState | null | undefined,
+  quest: QuestDefinition,
+): QuestState {
+  const next: QuestState = { ...(state ?? {}) };
+  const current = next[quest.id] ?? { progress: 0, claimed: false };
+  next[quest.id] = { ...current, accepted: true };
   return next;
 }

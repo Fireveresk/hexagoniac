@@ -16,6 +16,7 @@ import { ApiClientError } from '../api/client';
 import { CharacterPanel } from '../components/CharacterPanel';
 import { CombatView } from '../components/CombatView';
 import { DungeonView } from '../components/DungeonView';
+import { NpcPanel } from '../components/NpcPanel';
 import { QuestPanel } from '../components/QuestPanel';
 import { ShopPanel } from '../components/ShopPanel';
 import type { MessageKey } from '../i18n/messages';
@@ -50,6 +51,7 @@ export function WorldPage() {
   const [showShop, setShowShop] = useState(false);
   const [quests, setQuests] = useState<QuestView[] | null>(null);
   const [showQuests, setShowQuests] = useState(false);
+  const [showNpc, setShowNpc] = useState(false);
   const [showInventory, setShowInventory] = useState(false);
   const [showCharacter, setShowCharacter] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<SelectedEvent | null>(null);
@@ -530,6 +532,45 @@ export function WorldPage() {
     }
   }
 
+  async function openNpc() {
+    const current = snapshotRef.current;
+    if (!current || busyRef.current) return;
+    setShowNpc(true);
+    setError(null);
+    try {
+      const result = await client.getQuests(current.worldId);
+      setQuests(result.quests);
+    } catch (cause) {
+      setShowNpc(false);
+      setError(errorText(cause));
+    }
+  }
+
+  async function acceptElderQuest(questId: string) {
+    const current = snapshotRef.current;
+    if (!current || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await client.acceptQuest(current.worldId, questId, {
+        commandId: crypto.randomUUID(),
+        expectedRevision: current.revision,
+      });
+      apply(result.snapshot);
+      setQuests(
+        (previous) =>
+          previous?.map((quest) => (quest.id === questId ? result.quest : quest)) ?? null,
+      );
+      setNotice(t('npc.accepted'));
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
   function onDialogKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Escape') {
       setSelectedEvent(null);
@@ -654,6 +695,13 @@ export function WorldPage() {
         >
           {t('quest.toggle')}
         </button>
+        <button
+          type="button"
+          onClick={() => void openNpc()}
+          className="pointer-events-auto rounded-lg border border-[var(--hr-border)] px-2 py-1 text-sm"
+        >
+          {t('npc.toggle')}
+        </button>
       </header>
 
       {dungeon && dungeonRoom ? (
@@ -730,6 +778,15 @@ export function WorldPage() {
           busy={busy}
           onClaim={(questId) => void claimQuest(questId)}
           onClose={() => setShowQuests(false)}
+        />
+      ) : null}
+
+      {showNpc && quests ? (
+        <NpcPanel
+          quests={quests}
+          busy={busy}
+          onAccept={(questId) => void acceptElderQuest(questId)}
+          onClose={() => setShowNpc(false)}
         />
       ) : null}
 

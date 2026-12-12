@@ -132,6 +132,7 @@ describe('fog guard', () => {
         'POST /worlds/:worldId/move',
         'POST /worlds/:worldId/shop/buy',
         'POST /worlds/:worldId/quests/:questId/claim',
+        'POST /worlds/:worldId/quests/:questId/accept',
       ].sort(),
     );
   });

@@ -106,7 +106,11 @@ export function QuestPanel({ quests, busy, onClaim, onClose }: QuestPanelProps) 
                     </button>
                   ) : (
                     <span className="shrink-0 text-xs text-[var(--hr-muted)]">
-                      {quest.status === 'claimed' ? t('quest.claimed') : t('quest.active')}
+                      {quest.status === 'claimed'
+                        ? t('quest.claimed')
+                        : quest.status === 'available'
+                          ? t('quest.available')
+                          : t('quest.active')}
                     </span>
                   )}
                 </div>

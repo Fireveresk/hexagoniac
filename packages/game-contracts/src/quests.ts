@@ -5,7 +5,7 @@ import { WorldSnapshotSchema } from './world.js';
 export const QuestMetricSchema = z.enum(['defeat_enemy', 'complete_dungeon', 'earn_gold']);
 export type QuestMetric = z.infer<typeof QuestMetricSchema>;
 
-export const QuestStatusSchema = z.enum(['active', 'completed', 'claimed']);
+export const QuestStatusSchema = z.enum(['available', 'active', 'completed', 'claimed']);
 export type QuestStatus = z.infer<typeof QuestStatusSchema>;
 
 export const QuestRewardSchema = z
@@ -51,3 +51,12 @@ export const QuestClaimResultSchema = z
   .strict();
 
 export type QuestClaimResult = z.infer<typeof QuestClaimResultSchema>;
+
+export const QuestAcceptResultSchema = z
+  .object({
+    snapshot: WorldSnapshotSchema,
+    quest: QuestViewSchema,
+  })
+  .strict();
+
+export type QuestAcceptResult = z.infer<typeof QuestAcceptResultSchema>;

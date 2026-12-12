@@ -1,4 +1,5 @@
 import {
+  type AcceptQuestCommand,
   ActiveCombatResultSchema,
   ActiveDungeonResultSchema,
   type AuthSession,
@@ -33,6 +34,8 @@ import {
   MeSchema,
   MetaSchema,
   type MoveCommand,
+  type QuestAcceptResult,
+  QuestAcceptResultSchema,
   type QuestClaimResult,
   QuestClaimResultSchema,
   type QuestListResult,
@@ -106,6 +109,11 @@ export interface ApiClient {
   getShop(worldId: string): Promise<ShopCatalog>;
   buyItem(worldId: string, command: BuyItemCommand): Promise<ShopBuyResult>;
   getQuests(worldId: string): Promise<QuestListResult>;
+  acceptQuest(
+    worldId: string,
+    questId: string,
+    command: AcceptQuestCommand,
+  ): Promise<QuestAcceptResult>;
   claimQuest(
     worldId: string,
     questId: string,
@@ -250,6 +258,12 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       }),
     getQuests: (worldId) =>
       request(`/worlds/${encodeURIComponent(worldId)}/quests`, QuestListResultSchema),
+    acceptQuest: (worldId, questId, command) =>
+      request(
+        `/worlds/${encodeURIComponent(worldId)}/quests/${encodeURIComponent(questId)}/accept`,
+        QuestAcceptResultSchema,
+        { method: 'POST', body: JSON.stringify(command) },
+      ),
     claimQuest: (worldId, questId, command) =>
       request(
         `/worlds/${encodeURIComponent(worldId)}/quests/${encodeURIComponent(questId)}/claim`,

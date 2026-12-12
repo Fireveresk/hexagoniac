@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { loadPackRegistry, loadScenarioPack, loadThemePack } from '@hexrealms/game-content';
 import {
+  AcceptQuestCommandSchema,
   BuyItemCommandSchema,
   ClaimQuestCommandSchema,
   CombatCommandSchema,
@@ -45,6 +46,7 @@ import { createDatabase, type DatabaseHandle } from './db.js';
 import { ApiError, sendError, sendOk } from './errors.js';
 import { createRateLimiter } from './rate-limit.js';
 import {
+  acceptQuest,
   buyItem,
   claimQuest,
   configureWorldContent,
@@ -547,6 +549,22 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     if (!body.success) throw validationError(body.error);
     const user = await ensureUser(database.db, authSubject(request));
     const result = await claimQuest(
+      database.db,
+      user,
+      params.data.worldId,
+      params.data.questId,
+      body.data,
+    );
+    return sendOk(reply, request.id, result);
+  });
+
+  app.post('/worlds/:worldId/quests/:questId/accept', authed, async (request, reply) => {
+    const params = questParamsSchema.safeParse(request.params);
+    if (!params.success) throw validationError(params.error);
+    const body = AcceptQuestCommandSchema.safeParse(request.body);
+    if (!body.success) throw validationError(body.error);
+    const user = await ensureUser(database.db, authSubject(request));
+    const result = await acceptQuest(
       database.db,
       user,
       params.data.worldId,

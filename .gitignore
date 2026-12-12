@@ -29,6 +29,10 @@ dist-packs/
 
 # Backups
 backups/
+backups-offsite/
+
+# TLS private material
+deploy/certs/
 
 # Local data
 .data/

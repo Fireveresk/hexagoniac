@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 
 import {
+  type AcceptQuestCommand,
   type ActiveDungeonResult,
   type BuyItemCommand,
   type ClaimQuestCommand,
@@ -20,6 +21,8 @@ import {
   EventResolveResultSchema,
   type InventoryResult,
   type MoveCommand,
+  type QuestAcceptResult,
+  QuestAcceptResultSchema,
   type QuestClaimResult,
   QuestClaimResultSchema,
   type QuestListResult,
@@ -51,6 +54,7 @@ import {
   worlds,
 } from '@hexrealms/game-db';
 import {
+  acceptQuestState,
   advanceQuestProgress,
   claimQuestState,
   createDungeonState,
@@ -1160,11 +1164,14 @@ function toQuestView(
 ): QuestView {
   const state = normalizeQuestState(character.quests);
   const progress = state[quest.id] ?? { progress: 0, claimed: false };
+  const available = quest.autoAccept === false && progress.accepted !== true;
   const status: QuestStatus = progress.claimed
     ? 'claimed'
-    : progress.progress >= quest.target
-      ? 'completed'
-      : 'active';
+    : available
+      ? 'available'
+      : progress.progress >= quest.target
+        ? 'completed'
+        : 'active';
   return {
     id: quest.id,
     metric: quest.metric,
@@ -1207,6 +1214,97 @@ export async function getQuests(
     .where(and(eq(characters.worldId, worldId), eq(characters.userId, userId)))
     .limit(1);
   return { quests: character ? questViews(character) : [] };
+}
+
+export async function acceptQuest(
+  db: AppDatabase,
+  user: UserRow,
+  worldId: string,
+  questId: string,
+  command: AcceptQuestCommand,
+): Promise<QuestAcceptResult> {
+  await requireWorld(db, worldId, user.id);
+  const quest = questById(questId);
+  if (!quest || quest.autoAccept !== false) {
+    throw new ApiError('NOT_FOUND', 404, 'Квест не найден');
+  }
+
+  const [logged] = await db
+    .select()
+    .from(commandLog)
+    .where(and(eq(commandLog.worldId, worldId), eq(commandLog.commandId, command.commandId)))
+    .limit(1);
+  if (logged) {
+    const parsed = QuestAcceptResultSchema.safeParse(logged.result);
+    if (!parsed.success) throw new ApiError('INTERNAL', 500, 'Повреждённый лог команды');
+    return parsed.data;
+  }
+
+  return db.transaction(async (tx) => {
+    const t = tx as unknown as AppDatabase;
+
+    const [world] = await t
+      .select()
+      .from(worlds)
+      .where(and(eq(worlds.id, worldId), eq(worlds.ownerId, user.id)))
+      .for('update');
+    if (!world) throw new ApiError('NOT_FOUND', 404, 'Мир не найден');
+    if (world.revision !== command.expectedRevision) {
+      throw new ApiError('REVISION_CONFLICT', 409, 'Мир изменился, обновите снапшот');
+    }
+
+    const [player] = await t
+      .select()
+      .from(worldPlayers)
+      .where(and(eq(worldPlayers.worldId, worldId), eq(worldPlayers.userId, user.id)))
+      .for('update');
+    if (!player) throw new ApiError('NOT_FOUND', 404, 'Мир не найден');
+
+    const [character] = await t
+      .select()
+      .from(characters)
+      .where(and(eq(characters.worldId, worldId), eq(characters.userId, user.id)))
+      .for('update');
+    if (!character) throw new ApiError('INTERNAL', 500, 'Персонаж не найден');
+
+    const state = normalizeQuestState(character.quests);
+    const progress = state[quest.id] ?? { progress: 0, claimed: false };
+    if (progress.accepted === true || progress.claimed) {
+      throw new ApiError('VALIDATION_FAILED', 422, 'Квест уже принят');
+    }
+
+    const nextState = acceptQuestState(state, quest);
+    await t.update(characters).set({ quests: nextState }).where(eq(characters.id, character.id));
+
+    const revision = world.revision + 1;
+    const now = new Date();
+    await t.update(worlds).set({ revision, updatedAt: now }).where(eq(worlds.id, worldId));
+    await t
+      .update(worldPlayers)
+      .set({ lastPlayedAt: now })
+      .where(and(eq(worldPlayers.worldId, worldId), eq(worldPlayers.userId, user.id)));
+
+    const snapshot = await buildSnapshot(
+      t,
+      { ...world, revision, updatedAt: now },
+      { ...player, lastPlayedAt: now },
+      user.id,
+    );
+    const result: QuestAcceptResult = {
+      snapshot,
+      quest: toQuestView({ quests: nextState }, quest),
+    };
+
+    await t.insert(commandLog).values({
+      worldId,
+      userId: user.id,
+      commandId: command.commandId,
+      commandType: 'quest_accept',
+      result: result as unknown as Record<string, unknown>,
+    });
+
+    return result;
+  });
 }
 
 export async function claimQuest(

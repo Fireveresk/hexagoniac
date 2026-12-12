@@ -65,8 +65,9 @@ describe('quests', () => {
     });
     expect(response.statusCode).toBe(200);
     const quests = response.json().data.quests as Array<{ id: string; status: string }>;
-    expect(quests).toHaveLength(3);
-    expect(quests.every((quest) => quest.status === 'active')).toBe(true);
+    expect(quests).toHaveLength(4);
+    expect(quests.filter((quest) => quest.status === 'active')).toHaveLength(3);
+    expect(quests.find((quest) => quest.id === 'elder_hunt')?.status).toBe('available');
 
     const claim = await app.inject({
       method: 'POST',
@@ -151,6 +152,39 @@ describe('quests', () => {
     const again = await app.inject({
       method: 'POST',
       url: `/worlds/${world.worldId}/quests/first_blood/claim`,
+      headers: auth(),
+      payload: { commandId: randomUUID(), expectedRevision: result.snapshot.revision },
+    });
+    expect(again.statusCode).toBe(422);
+  });
+
+  it('accepts the elder quest once and exposes it as active', async () => {
+    const world = await createWorld();
+    const commandId = randomUUID();
+    const response = await app.inject({
+      method: 'POST',
+      url: `/worlds/${world.worldId}/quests/elder_hunt/accept`,
+      headers: auth(),
+      payload: { commandId, expectedRevision: world.revision },
+    });
+    expect(response.statusCode).toBe(200);
+    const result = response.json().data as {
+      snapshot: Snapshot;
+      quest: { status: string; id: string };
+    };
+    expect(result.quest.status).toBe('active');
+
+    const replay = await app.inject({
+      method: 'POST',
+      url: `/worlds/${world.worldId}/quests/elder_hunt/accept`,
+      headers: auth(),
+      payload: { commandId, expectedRevision: world.revision },
+    });
+    expect(replay.statusCode).toBe(200);
+
+    const again = await app.inject({
+      method: 'POST',
+      url: `/worlds/${world.worldId}/quests/elder_hunt/accept`,
       headers: auth(),
       payload: { commandId: randomUUID(), expectedRevision: result.snapshot.revision },
     });

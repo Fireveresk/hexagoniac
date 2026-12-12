@@ -68,6 +68,15 @@ export const ClaimQuestCommandSchema = z
 
 export type ClaimQuestCommand = z.infer<typeof ClaimQuestCommandSchema>;
 
+export const AcceptQuestCommandSchema = z
+  .object({
+    commandId: z.string().regex(UUID_PATTERN),
+    expectedRevision: z.number().int().nonnegative(),
+  })
+  .strict();
+
+export type AcceptQuestCommand = z.infer<typeof AcceptQuestCommandSchema>;
+
 /** Создание мира идемпотентно по commandId; ревизия ещё не существует. */
 export const CreateWorldCommandSchema = z
   .object({

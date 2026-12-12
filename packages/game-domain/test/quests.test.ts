@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  acceptQuestState,
   advanceQuestProgress,
   claimQuestState,
   normalizeQuestState,
@@ -27,6 +28,22 @@ describe('quests', () => {
 
   it('normalizes absent state and knows all definitions', () => {
     expect(normalizeQuestState(undefined)).toEqual({});
-    expect(QUESTS.map((quest) => quest.id)).toEqual(['first_blood', 'dungeon_delver', 'gold_rush']);
+    expect(QUESTS.map((quest) => quest.id)).toEqual([
+      'first_blood',
+      'dungeon_delver',
+      'gold_rush',
+      'elder_hunt',
+    ]);
+  });
+
+  it('does not progress an NPC quest until accepted', () => {
+    const quest = questById('elder_hunt');
+    if (!quest) throw new Error('quest missing');
+    const before = advanceQuestProgress({}, 'defeat_enemy', 3);
+    expect(before.elder_hunt).toBeUndefined();
+    const accepted = acceptQuestState(before, quest);
+    const after = advanceQuestProgress(accepted, 'defeat_enemy', 3);
+    expect(after.elder_hunt?.progress).toBe(3);
+    expect(after.elder_hunt?.accepted).toBe(true);
   });
 });

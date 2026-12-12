@@ -10,6 +10,7 @@ set -eu
 BACKUP_DIR="${BACKUP_DIR:-/backups}"
 RETENTION_DAYS="${RETENTION_DAYS:-14}"
 INTERVAL="${BACKUP_INTERVAL_SECONDS:-86400}"
+OFFSITE_DIR="${OFFSITE_BACKUP_DIR:-}"
 
 mkdir -p "$BACKUP_DIR"
 
@@ -30,6 +31,17 @@ backup_once() {
 
   find "$BACKUP_DIR" -name 'hexrealms-*.dump' -mtime "+$RETENTION_DAYS" -delete
   find "$BACKUP_DIR" -name 'hexrealms-*.dump.sha256' -mtime "+$RETENTION_DAYS" -delete
+
+  if [ -n "$OFFSITE_DIR" ]; then
+    mkdir -p "$OFFSITE_DIR"
+    cp "$file" "$OFFSITE_DIR/"
+    cp "$file.sha256" "$OFFSITE_DIR/"
+    (cd "$OFFSITE_DIR" && sha256sum -c "$(basename "$file").sha256")
+    find "$OFFSITE_DIR" -name 'hexrealms-*.dump' -mtime "+$RETENTION_DAYS" -delete
+    find "$OFFSITE_DIR" -name 'hexrealms-*.dump.sha256' -mtime "+$RETENTION_DAYS" -delete
+    echo "[backup] offsite ok -> $OFFSITE_DIR"
+  fi
+
   echo "[backup] ok $(wc -c <"$file") bytes"
 }
 

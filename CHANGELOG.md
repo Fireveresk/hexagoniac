@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.10.0 — 2026-12-12
+
+- Offsite-копия бэкапов: второй каталог/монтирование, sha256-проверка.
+- HTTPS-конфиг nginx и compose-override для TLS (включается с сертификатом).
+- Runbook `docs/runbooks/https-offsite.md`.
+- 231 unit/integration + 30 E2E.
+
+## v0.9.0 — 2026-12-12
+
+- NPC «Старейшина»: диалог и контракт `elder_hunt` (5 побед).
+- Квесты могут быть `available` до принятия; прогресс не растёт без accept.
+- `POST /worlds/:id/quests/:questId/accept`, UI-панель NPC.
+- 231 unit/integration + 30 E2E.
+
 ## v0.8.0 — 2026-12-12
 
 - Боссы впадают в ярость ниже 50% HP: +1 атака и метка `Enraged`.

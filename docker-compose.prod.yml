@@ -35,8 +35,10 @@ services:
       BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
       BACKUP_MAX_AGE_MINUTES: ${BACKUP_MAX_AGE_MINUTES:-2880}
       RETENTION_DAYS: ${RETENTION_DAYS:-14}
+      OFFSITE_BACKUP_DIR: /backups-offsite
     volumes:
       - ${BACKUP_HOST_DIR:-./backups}:/backups
+      - ${OFFSITE_BACKUP_HOST_DIR:-./backups-offsite}:/backups-offsite
       - ./scripts/backup-container.sh:/usr/local/bin/backup:ro
     entrypoint: ['/bin/sh', '/usr/local/bin/backup']
     healthcheck:

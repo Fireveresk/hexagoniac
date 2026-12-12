@@ -32,6 +32,13 @@
 - `GET /worlds/:id/quests` — список с progress/target/status/reward.
 - `POST /worlds/:id/quests/:questId/claim` — выдать награду.
 
+## NPC
+
+- «Старейшина» доступен кнопкой в HUD.
+- Контракт `elder_hunt`: 5 побед, 40 золота + `greater-healing-herb`.
+- До принятия статус `available`, прогресс не растёт.
+- `POST /worlds/:id/quests/:questId/accept`; повторный accept — `422`.
+
 ## UI
 
 Кнопка «Квесты» в HUD открывает `QuestPanel`: название, описание, прогресс-бар,
