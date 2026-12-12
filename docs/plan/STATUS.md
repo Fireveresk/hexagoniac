@@ -202,6 +202,7 @@ pnpm.cmd run test:e2e      # 30 passed
 - тема/сценарий `frost`;
 - событие `shrine` лечит до 5 HP;
 - `cleave` бьёт всех врагов, кулдаун 3;
+- production: backup, smoke и offsite-копия проверены;
 - 233 unit/integration + 30 E2E.
 
 ## v0.10 Deployment Hardening
