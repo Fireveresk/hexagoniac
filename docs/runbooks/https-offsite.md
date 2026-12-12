@@ -34,27 +34,49 @@ docker compose --env-file .env.production -f docker-compose.prod.yml -f docker-c
 
 ## 2. Offsite-копия бэкапов
 
-`backup` уже пишет локально в `BACKUP_HOST_DIR`. Дополнительно он копирует
-`.dump` и `.sha256` в `OFFSITE_BACKUP_HOST_DIR` и проверяет контрольную сумму.
+Есть два уровня:
+
+1. Локальное зеркало `OFFSITE_BACKUP_HOST_DIR` (уже включено в `backup`).
+2. Настоящее offsite через rclone: S3/B2/WebDAV/сетевой диск.
+
+### Локальное зеркало
+
+`backup` копирует `.dump` и `.sha256` в `OFFSITE_BACKUP_HOST_DIR` и проверяет
+контрольную сумму.
 
 ```dotenv
 BACKUP_HOST_DIR=./backups
 OFFSITE_BACKUP_HOST_DIR=./backups-offsite
 ```
 
-Для настоящего offsite смонтируйте сетевой диск/NFS/SMB в
-`OFFSITE_BACKUP_HOST_DIR` или синхронизируйте каталог во внешнее хранилище
-(rclone/S3) отдельной задачей. Скрипт не содержит облачных ключей.
+### Rclone/S3
 
-Проверка вручную:
+1. Скопируйте `deploy/rclone.conf.example` в `deploy/rclone/rclone.conf`.
+2. Заполните S3/B2/WebDAV remote без коммита секретов.
+3. В `.env.production`:
 
-```powershell
-docker compose --env-file .env.production -f docker-compose.prod.yml run --rm --no-deps backup --once
-Get-ChildItem backups-offsite | Select-Object -Last 4
-Get-Content (Get-ChildItem backups-offsite -Filter *.sha256 | Select-Object -Last 1).FullName
+```dotenv
+OFFSITE_REMOTE=offsite:hexrealms-backups
+RCLONE_CONFIG_HOST_DIR=./deploy/rclone
+OFFSITE_SYNC_INTERVAL_SECONDS=3600
 ```
 
-Ожидаемо: `.dump`, `.dump.sha256` и строка `offsite ok` в логе.
+4. Запустите профиль:
+
+```powershell
+docker compose --env-file .env.production -f docker-compose.prod.yml --profile offsite up -d offsite
+```
+
+5. Проверка:
+
+```powershell
+docker compose --env-file .env.production -f docker-compose.prod.yml logs --tail 20 offsite
+docker compose --env-file .env.production -f docker-compose.prod.yml exec offsite rclone lsf offsite:hexrealms-backups
+```
+
+Ожидаемо: `[offsite] ok`, в remote есть `.dump` и `.dump.sha256`. Скрипт
+использует `rclone copy --checksum`; удаление старых копий на remote настройте
+lifecycle-политикой бакета.
 
 ## 3. Restore drill
 

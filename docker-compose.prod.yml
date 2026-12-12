@@ -52,6 +52,23 @@ services:
       retries: 3
       start_period: 60s
 
+  offsite:
+    image: rclone/rclone:1.68.1
+    profiles: ['offsite']
+    restart: unless-stopped
+    depends_on:
+      backup:
+        condition: service_started
+    environment:
+      OFFSITE_REMOTE: ${OFFSITE_REMOTE:-}
+      RCLONE_CONFIG: /config/rclone.conf
+      OFFSITE_SYNC_INTERVAL_SECONDS: ${OFFSITE_SYNC_INTERVAL_SECONDS:-3600}
+    volumes:
+      - ${BACKUP_HOST_DIR:-./backups}:/backups:ro
+      - ${RCLONE_CONFIG_HOST_DIR:-./deploy/rclone}:/config:ro
+      - ./scripts/offsite-sync.sh:/usr/local/bin/offsite-sync:ro
+    entrypoint: ['/bin/sh', '/usr/local/bin/offsite-sync']
+
   api:
     build:
       context: .

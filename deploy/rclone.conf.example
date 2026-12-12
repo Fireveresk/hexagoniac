@@ -1,0 +1,16 @@
+# Пример конфигурации rclone для offsite-хранилища.
+# Скопируйте в deploy/rclone/rclone.conf и заполните секреты.
+# Файл конфигурации не коммитится.
+
+# S3-совместимое хранилище
+[offsite]
+type = s3
+provider = Other
+access_key_id = <access-key>
+secret_access_key = <secret-key>
+endpoint = https://s3.example.com
+region = us-east-1
+
+# Локальный сетевой диск/NFS (после монтирования):
+# [offsite]
+# type = local

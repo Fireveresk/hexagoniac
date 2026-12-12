@@ -33,6 +33,7 @@ backups-offsite/
 
 # TLS private material
 deploy/certs/
+deploy/rclone/rclone.conf
 
 # Local data
 .data/
