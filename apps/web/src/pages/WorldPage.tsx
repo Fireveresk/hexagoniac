@@ -888,6 +888,9 @@ export function WorldPage() {
                 {t('dungeon.fight')}
               </button>
             ) : null}
+            <p className="border-t border-[var(--hr-border)] pt-2 text-[11px] text-[var(--hr-muted)]">
+              {t('dungeon.legend')}
+            </p>
           </aside>
         ) : null}
       </div>
@@ -1078,9 +1081,11 @@ export function WorldPage() {
         </div>
       ) : null}
 
-      <footer className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/60 to-transparent px-4 py-3 text-center text-xs text-[var(--hr-muted)]">
-        {dungeon ? t('dungeon.legend') : t('world.legend')}
-      </footer>
+      {!dungeon ? (
+        <footer className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/60 to-transparent px-4 py-3 text-center text-xs text-[var(--hr-muted)]">
+          {t('world.legend')}
+        </footer>
+      ) : null}
     </main>
   );
 }
