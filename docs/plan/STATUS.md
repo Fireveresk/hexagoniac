@@ -202,6 +202,7 @@ pnpm.cmd run test:e2e      # 30 passed
 - offsite-копия бэкапов и sha256-проверка;
 - HTTPS-конфиг nginx + compose override;
 - runbook `docs/runbooks/https-offsite.md`;
+- production: backup, миграция `0007`, smoke и offsite-копия проверены;
 - 231 unit/integration + 30 E2E.
 
 ## v0.9 Quest NPC
