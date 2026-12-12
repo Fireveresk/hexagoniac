@@ -84,6 +84,16 @@ export const BESTIARY: readonly EnemyTemplate[] = [
     xpReward: 22,
     goldReward: 10,
   },
+  {
+    key: 'spider',
+    name: 'Паук',
+    maxHp: 14,
+    attack: 2,
+    defense: 0,
+    speed: 5,
+    xpReward: 24,
+    goldReward: 11,
+  },
 ];
 
 export interface EncounterOptions {
@@ -136,6 +146,7 @@ export function createEncounter(
       defense: template.defense + Math.floor((tier - 1) / 3),
       speed: template.speed + (options.boss ? 1 : 0),
       boss: options.boss ?? false,
+      poisonOnHit: template.key === 'spider' ? 2 : 0,
       xpReward: Math.round(
         (template.xpReward * (options.boss ? 2 : 1) + (tier - 1) * 5) * (options.group ? 0.6 : 1),
       ),

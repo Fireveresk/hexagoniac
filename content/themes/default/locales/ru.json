@@ -199,5 +199,8 @@
   "common.back": "Назад",
   "common.loading": "Загрузка…",
   "combat.bleeding": "Кровотечение ({turns})",
-  "combat.action.bleed": "кровоточит"
+  "combat.action.bleed": "кровоточит",
+  "combat.poisoned": "Отравление ({turns})",
+  "combat.action.poison": "отравлен",
+  "enemy.spider": "Паук"
 }

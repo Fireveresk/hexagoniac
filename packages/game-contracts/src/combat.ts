@@ -21,7 +21,8 @@ export const CombatSideSchema = z.enum(['player', 'enemy']);
 
 export const CombatStatusesSchema = z
   .object({
-    bleed: z.number().int().min(0).max(9),
+    bleed: z.number().int().min(0).max(9).optional(),
+    poison: z.number().int().min(0).max(9).optional(),
   })
   .strict();
 
@@ -42,6 +43,7 @@ export const CombatantSchema = z
     enraged: z.boolean().optional(),
     statuses: CombatStatusesSchema.optional(),
     weaponBleed: z.number().int().nonnegative().optional(),
+    poisonOnHit: z.number().int().nonnegative().optional(),
     xpReward: z.number().int().nonnegative(),
     goldReward: z.number().int().nonnegative(),
   })
@@ -59,6 +61,7 @@ export const CombatLogEntrySchema = z
       'cleave',
       'second_wind',
       'bleed',
+      'poison',
       'defend',
       'retreat',
       'enrage',

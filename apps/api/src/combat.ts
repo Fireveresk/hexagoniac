@@ -96,6 +96,7 @@ function playerInput(character: CharacterRow): CombatantInput {
     defense: attributes.defense ?? stats.defense,
     speed: attributes.speed ?? stats.speed,
     weaponBleed: (character.equipment ?? []).includes('silver-dagger') ? 2 : 0,
+    poisonOnHit: 0,
   };
 }
 

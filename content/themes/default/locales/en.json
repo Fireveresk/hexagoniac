@@ -199,5 +199,8 @@
   "quest.gold_rush.title": "Gold rush",
   "quest.gold_rush.description": "Earn 100 gold.",
   "common.back": "Back",
-  "common.loading": "Loading…"
+  "common.loading": "Loading…",
+  "combat.poisoned": "Poisoned ({turns})",
+  "combat.action.poison": "poisons",
+  "enemy.spider": "Spider"
 }

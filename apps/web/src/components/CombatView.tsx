@@ -12,6 +12,7 @@ const ENEMY_NAME_KEYS: Record<string, MessageKey> = {
   Тролль: 'enemy.troll',
   Разбойник: 'enemy.bandit',
   Скелет: 'enemy.skeleton',
+  Паук: 'enemy.spider',
 };
 
 function displayName(name: string): string {
@@ -119,6 +120,9 @@ export function CombatView({
                 {item.enraged ? ` · ${t('combat.enraged')}` : ''}
                 {item.statuses?.bleed
                   ? ` · ${t('combat.bleeding', { turns: item.statuses.bleed })}`
+                  : ''}
+                {item.statuses?.poison
+                  ? ` · ${t('combat.poisoned', { turns: item.statuses.poison })}`
                   : ''}
                 {item.guarding ? ` · ${t('combat.guarding')}` : ''}
               </span>

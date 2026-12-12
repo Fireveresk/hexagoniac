@@ -23,6 +23,7 @@ export type CombatantSide = 'player' | 'enemy';
 
 export interface CombatStatuses {
   readonly bleed: number;
+  readonly poison: number;
 }
 
 export interface Combatant {
@@ -39,6 +40,7 @@ export interface Combatant {
   readonly enraged: boolean;
   readonly statuses: CombatStatuses;
   readonly weaponBleed: number;
+  readonly poisonOnHit: number;
   readonly xpReward: number;
   readonly goldReward: number;
 }
@@ -46,7 +48,7 @@ export interface Combatant {
 export interface CombatLogEntry {
   readonly round: number;
   readonly actorId: string;
-  readonly action: CombatAction['type'] | 'enrage' | 'bleed';
+  readonly action: CombatAction['type'] | 'enrage' | 'bleed' | 'poison';
   readonly targetId?: string;
   readonly damage: number;
   readonly hpBefore: number;
@@ -86,6 +88,7 @@ export interface CombatantInput {
   readonly boss?: boolean;
   readonly statuses?: CombatStatuses;
   readonly weaponBleed?: number;
+  readonly poisonOnHit?: number;
 }
 
 export type CombatErrorCode = 'INVALID_STATE' | 'INVALID_ACTION' | 'UNKNOWN_TARGET';
@@ -119,8 +122,9 @@ function combatant(input: CombatantInput): Combatant {
     guarding: false,
     boss: input.boss ?? false,
     enraged: false,
-    statuses: input.statuses ?? { bleed: 0 },
+    statuses: input.statuses ?? { bleed: 0, poison: 0 },
     weaponBleed: input.weaponBleed ?? 0,
+    poisonOnHit: input.poisonOnHit ?? 0,
     xpReward: input.xpReward ?? 0,
     goldReward: input.goldReward ?? 0,
   };
@@ -177,30 +181,40 @@ function withCombatant(state: CombatState, next: Combatant): CombatState {
   };
 }
 
-function tickBleed(state: CombatState, actor: Combatant): CombatState {
+function tickStatuses(state: CombatState, actor: Combatant): CombatState {
   const bleed = actor.statuses?.bleed ?? 0;
-  if (bleed <= 0) return state;
-  const hpAfter = Math.max(0, actor.hp - 1);
+  const poison = actor.statuses?.poison ?? 0;
+  if (bleed <= 0 && poison <= 0) return state;
+
+  let hp = actor.hp;
+  const entries: CombatLogEntry[] = [];
+  for (const [action, active] of [
+    ['bleed', bleed],
+    ['poison', poison],
+  ] as const) {
+    if (active <= 0 || hp <= 0) continue;
+    const hpAfter = Math.max(0, hp - 1);
+    entries.push({
+      round: state.round,
+      actorId: actor.id,
+      action,
+      damage: 1,
+      hpBefore: hp,
+      hpAfter,
+      state: 'action_resolved',
+    });
+    hp = hpAfter;
+  }
+
   let next = withCombatant(state, {
     ...actor,
-    hp: hpAfter,
-    statuses: { ...actor.statuses, bleed: bleed - 1 },
+    hp,
+    statuses: {
+      bleed: Math.max(0, bleed - 1),
+      poison: Math.max(0, poison - 1),
+    },
   });
-  next = {
-    ...next,
-    log: [
-      ...next.log,
-      {
-        round: next.round,
-        actorId: actor.id,
-        action: 'bleed',
-        damage: 1,
-        hpBefore: actor.hp,
-        hpAfter,
-        state: 'action_resolved',
-      },
-    ],
-  };
+  next = { ...next, log: [...next.log, ...entries] };
   return terminalState(next);
 }
 
@@ -249,7 +263,7 @@ function enemyTurn(state: CombatState, enemy: Combatant): CombatState {
   let next = state;
   let attacker = enemy;
   const enrageEntries: CombatLogEntry[] = [];
-  if (enemy.boss && !enemy.enraged && enemy.hp <= Math.floor(enemy.maxHp / 2)) {
+  if (enemy.boss && !enemy.enraged && enemy.hp <= Math.floor(enemy.maxHp / 4)) {
     attacker = { ...enemy, enraged: true, attack: enemy.attack + 1 };
     next = withCombatant(next, attacker);
     enrageEntries.push({
@@ -266,7 +280,17 @@ function enemyTurn(state: CombatState, enemy: Combatant): CombatState {
   const rng = createRng(next.rngState);
   const damage = damageRoll(attacker, player, rng);
   const hpAfter = Math.max(0, player.hp - damage);
-  const nextPlayer: Combatant = { ...player, hp: hpAfter };
+  const nextPlayer: Combatant = {
+    ...player,
+    hp: hpAfter,
+    statuses:
+      attacker.poisonOnHit > 0
+        ? {
+            ...player.statuses,
+            poison: Math.max(player.statuses?.poison ?? 0, attacker.poisonOnHit),
+          }
+        : player.statuses,
+  };
 
   next = withCombatant(next, nextPlayer);
   next = {
@@ -305,7 +329,7 @@ function advance(state: CombatState): CombatState {
     let actor = actorId ? combatantsById(next).get(actorId) : undefined;
 
     if (actor && actor.hp > 0) {
-      const bled = tickBleed(next, actor);
+      const bled = tickStatuses(next, actor);
       if (isTerminal(bled.status)) return bled;
       next = bled;
       actor = actorId ? combatantsById(next).get(actorId) : undefined;
@@ -392,7 +416,7 @@ export function applyCombatAction(state: CombatState, action: CombatAction): Com
       ...withCombatant(state, {
         ...player,
         hp: hpAfter,
-        statuses: { ...player.statuses, bleed: 0 },
+        statuses: { ...player.statuses, bleed: 0, poison: 0 },
       }),
       abilityCooldowns: { ...cooldowns, second_wind: 4 },
       status: 'action_resolved',

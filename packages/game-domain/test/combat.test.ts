@@ -137,9 +137,9 @@ describe('combat engine', () => {
     );
   });
 
-  it('boss enrages below half HP and gains attack', () => {
+  it('boss enrages below quarter HP and gains attack', () => {
     const state = applyCombatAction(
-      build({ player: { attack: 6, speed: 100 }, enemy: { boss: true, maxHp: 20 } }),
+      build({ player: { attack: 8, speed: 100 }, enemy: { boss: true, maxHp: 20 } }),
       { type: 'attack', targetId: 'rat' },
     );
     const boss = state.combatants.find((item) => item.id === 'rat');
@@ -187,6 +187,16 @@ describe('combat engine', () => {
     const enemy = state.combatants.find((item) => item.id === 'rat');
     expect(enemy?.statuses.bleed).toBe(1);
     expect(state.log.some((entry) => entry.action === 'bleed')).toBe(true);
+  });
+
+  it('applies poison from a spider and ticks it at the player turn', () => {
+    const state = build({
+      player: { speed: 1 },
+      enemy: { speed: 100, poisonOnHit: 2 },
+    });
+    const player = state.combatants.find((item) => item.side === 'player');
+    expect(player?.statuses.poison).toBe(1);
+    expect(state.log.some((entry) => entry.action === 'poison')).toBe(true);
   });
 
   it('retreat is terminal and grants no rewards', () => {

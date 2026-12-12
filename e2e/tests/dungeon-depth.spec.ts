@@ -136,6 +136,15 @@ test('loots a chest, defeats the boss and leaves the completed dungeon', async (
   await page.getByRole('button', { name: /^Fight$|^В бой$/ }).click();
   await expect(page.getByRole('heading', { name: /^Combat$|^Бой$/ })).toBeVisible();
 
+  const power = page.getByRole('button', { name: /^Power strike$|^Мощный удар$/ });
+  if (await power.isVisible().catch(() => false)) {
+    const powered = page.waitForResponse(
+      (item) => item.url().includes('/action') && item.request().method() === 'POST',
+    );
+    await power.click();
+    await powered;
+  }
+
   for (let turn = 0; turn < 30; turn += 1) {
     const attack = page.getByRole('button', { name: /^Attack$|^Атаковать$/ });
     if (!(await attack.isVisible().catch(() => false)) || (await attack.isDisabled())) break;
