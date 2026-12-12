@@ -200,6 +200,7 @@ pnpm.cmd run test:e2e      # 30 passed
 ## v0.13 Second Wind
 
 - `second_wind` лечит 4 HP с кулдауном 4;
+- production: backup, миграция `0007`, smoke и API `0.13.0`;
 - 234 unit/integration + 30 E2E.
 
 ## v0.12 Bestiary & Loot
