@@ -799,65 +799,65 @@ export function WorldPage() {
             ) : null}
           </aside>
         ) : null}
-      </div>
 
-      {dungeon && dungeonRoom ? (
-        <aside
-          aria-label={t('dungeon.actions')}
-          className="absolute left-4 top-20 z-20 w-[min(20rem,calc(100%-2rem))] space-y-3 rounded-2xl border border-[var(--hr-border)] bg-[var(--hr-surface)] p-4"
-        >
-          <p className="text-sm text-[var(--hr-muted)]">
-            {t('dungeon.roomKind', {
-              kind: t(`dungeon.kind.${dungeonRoom.kind}` as MessageKey),
-            })}
-          </p>
-          {dungeon.completed ? (
-            <p className="text-sm font-semibold text-[var(--hr-accent)]">
-              {t('dungeon.completed')}
+        {dungeon && dungeonRoom ? (
+          <aside
+            aria-label={t('dungeon.actions')}
+            className="pointer-events-auto m-4 w-[min(20rem,calc(100%-2rem))] space-y-3 rounded-2xl border border-[var(--hr-border)] bg-[var(--hr-surface)] p-4"
+          >
+            <p className="text-sm text-[var(--hr-muted)]">
+              {t('dungeon.roomKind', {
+                kind: t(`dungeon.kind.${dungeonRoom.kind}` as MessageKey),
+              })}
             </p>
-          ) : null}
-          <p className="text-sm">{t('dungeon.monsters', { count: dungeonRoom.monsters })}</p>
-          {dungeonRoom.cleared ? (
-            <p className="text-sm text-[var(--hr-accent)]">{t('dungeon.cleared')}</p>
-          ) : null}
-          {dungeonRoom.chestLooted ? (
-            <p className="text-sm text-[var(--hr-accent)]">{t('dungeon.looted')}</p>
-          ) : null}
-          <div className="flex flex-wrap gap-2">
-            {dungeonRoom.connections.map((roomId) => (
+            {dungeon.completed ? (
+              <p className="text-sm font-semibold text-[var(--hr-accent)]">
+                {t('dungeon.completed')}
+              </p>
+            ) : null}
+            <p className="text-sm">{t('dungeon.monsters', { count: dungeonRoom.monsters })}</p>
+            {dungeonRoom.cleared ? (
+              <p className="text-sm text-[var(--hr-accent)]">{t('dungeon.cleared')}</p>
+            ) : null}
+            {dungeonRoom.chestLooted ? (
+              <p className="text-sm text-[var(--hr-accent)]">{t('dungeon.looted')}</p>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              {dungeonRoom.connections.map((roomId) => (
+                <button
+                  key={roomId}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void moveDungeonRoom(roomId)}
+                  className="rounded-lg border border-[var(--hr-border)] px-3 py-2 text-sm disabled:opacity-50"
+                >
+                  {t('dungeon.goTo', { room: roomId + 1 })}
+                </button>
+              ))}
+            </div>
+            {dungeonRoom.kind === 'chest' && !dungeonRoom.chestLooted ? (
               <button
-                key={roomId}
                 type="button"
                 disabled={busy}
-                onClick={() => void moveDungeonRoom(roomId)}
-                className="rounded-lg border border-[var(--hr-border)] px-3 py-2 text-sm disabled:opacity-50"
+                onClick={() => void lootDungeonRoom()}
+                className="w-full rounded-lg bg-[var(--hr-accent)] px-3 py-2 text-sm font-semibold text-[#07101f] disabled:opacity-50"
               >
-                {t('dungeon.goTo', { room: roomId + 1 })}
+                {t('dungeon.loot')}
               </button>
-            ))}
-          </div>
-          {dungeonRoom.kind === 'chest' && !dungeonRoom.chestLooted ? (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void lootDungeonRoom()}
-              className="w-full rounded-lg bg-[var(--hr-accent)] px-3 py-2 text-sm font-semibold text-[#07101f] disabled:opacity-50"
-            >
-              {t('dungeon.loot')}
-            </button>
-          ) : null}
-          {dungeonRoom.monsters > 0 && !dungeonRoom.cleared ? (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void startDungeonFight()}
-              className="w-full rounded-lg bg-[var(--hr-accent)] px-3 py-2 text-sm font-semibold text-[#07101f] disabled:opacity-50"
-            >
-              {t('dungeon.fight')}
-            </button>
-          ) : null}
-        </aside>
-      ) : null}
+            ) : null}
+            {dungeonRoom.monsters > 0 && !dungeonRoom.cleared ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void startDungeonFight()}
+                className="w-full rounded-lg bg-[var(--hr-accent)] px-3 py-2 text-sm font-semibold text-[#07101f] disabled:opacity-50"
+              >
+                {t('dungeon.fight')}
+              </button>
+            ) : null}
+          </aside>
+        ) : null}
+      </div>
 
       {showShop && shop ? (
         <ShopPanel
@@ -894,7 +894,7 @@ export function WorldPage() {
           onKeyDown={(event) => {
             if (event.key === 'Escape') setShowInventory(false);
           }}
-          className="absolute right-4 top-20 z-20 w-64 space-y-3 rounded-2xl border border-[var(--hr-border)] bg-[var(--hr-surface)] p-4"
+          className="absolute right-4 top-44 z-20 max-h-[calc(100dvh-12rem)] w-64 space-y-3 overflow-y-auto rounded-2xl border border-[var(--hr-border)] bg-[var(--hr-surface)] p-4 sm:top-20"
         >
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold">{t('inventory.title')}</h2>

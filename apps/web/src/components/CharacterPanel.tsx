@@ -62,7 +62,7 @@ export function CharacterPanel({
       aria-modal="true"
       aria-label={t('character.title')}
       onKeyDown={onKeyDown}
-      className="absolute inset-x-4 top-20 z-20 mx-auto max-w-md space-y-4 rounded-2xl border border-[var(--hr-border)] bg-[var(--hr-surface)] p-4 sm:left-auto sm:right-4 sm:mx-0"
+      className="absolute inset-x-4 top-44 z-20 mx-auto max-h-[calc(100dvh-12rem)] max-w-md space-y-4 overflow-y-auto rounded-2xl border border-[var(--hr-border)] bg-[var(--hr-surface)] p-4 sm:left-auto sm:right-4 sm:top-20 sm:mx-0"
     >
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">{t('character.title')}</h2>
@@ -115,6 +115,17 @@ export function CharacterPanel({
           </ul>
         )}
       </section>
+
+      {character.equipmentSets && character.equipmentSets.length > 0 ? (
+        <section>
+          <h3 className="text-sm font-semibold">{t('character.sets')}</h3>
+          <ul className="mt-1 space-y-1 text-sm">
+            {character.equipmentSets.map((setId) => (
+              <li key={setId}>{t(`set.${setId}` as MessageKey)}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section>
         <h3 className="text-sm font-semibold">{t('character.inventory')}</h3>

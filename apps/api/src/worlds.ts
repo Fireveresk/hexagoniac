@@ -54,6 +54,7 @@ import {
   worlds,
 } from '@hexrealms/game-db';
 import {
+  activeEquipmentSets,
   acceptQuestState,
   advanceQuestProgress,
   claimQuestState,
@@ -227,6 +228,7 @@ export async function buildSnapshot(
         speed: character?.attributes?.speed ?? statsForLevel(character?.level ?? 1).speed,
       },
       equipment: character?.equipment ?? [],
+      equipmentSets: activeEquipmentSets(character?.equipment ?? []),
     },
     cells: projection.cells.map((cell) => ({
       coord: cell.coord,

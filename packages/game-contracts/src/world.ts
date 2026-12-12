@@ -46,6 +46,7 @@ export const CharacterSummarySchema = z
       .strict()
       .optional(),
     equipment: z.array(z.string().min(1)).max(20).optional(),
+    equipmentSets: z.array(z.string().min(1)).max(20).optional(),
   })
   .strict();
 

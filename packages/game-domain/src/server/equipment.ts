@@ -17,6 +17,27 @@ export const EQUIPMENT: Readonly<Record<string, EquipmentBonus>> = {
   'tower-shield': { defense: 2 },
 };
 
+export interface EquipmentSet {
+  readonly id: string;
+  readonly items: readonly string[];
+  readonly bonus: EquipmentBonus;
+}
+
+/** Комплекты: бонус выдаётся, когда надеты все предметы. */
+export const EQUIPMENT_SETS: readonly EquipmentSet[] = [
+  {
+    id: 'frostbound',
+    items: ['elven-bow', 'tower-shield', 'chainmail'],
+    bonus: { attack: 1, defense: 1 },
+  },
+];
+
+export function activeEquipmentSets(equipment: readonly string[]): string[] {
+  return EQUIPMENT_SETS.filter((set) => set.items.every((item) => equipment.includes(item))).map(
+    (set) => set.id,
+  );
+}
+
 export function isEquippable(itemKey: string): boolean {
   return itemKey in EQUIPMENT;
 }
@@ -34,6 +55,13 @@ export function statsWithEquipment(level: number, equipment: readonly string[]):
     attack += bonus.attack ?? 0;
     defense += bonus.defense ?? 0;
     speed += bonus.speed ?? 0;
+  }
+
+  for (const set of EQUIPMENT_SETS) {
+    if (!set.items.every((item) => equipment.includes(item))) continue;
+    attack += set.bonus.attack ?? 0;
+    defense += set.bonus.defense ?? 0;
+    speed += set.bonus.speed ?? 0;
   }
 
   return { maxHp: base.maxHp, attack, defense, speed };

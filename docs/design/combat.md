@@ -98,7 +98,9 @@
 
 Экипировка из сундуков: `iron-sword` (+1 атака), `steel-sword` (+2 атака),
 `elven-bow` (+2 атака, +1 скорость), `silver-dagger` (+1 атака, +1 скорость),
-`leather-armor` (+1 защита), `chainmail` (+2 защита), `tower-shield` (+2 защита). `POST /worlds/:id/equipment/equip`
+`leather-armor` (+1 защита), `chainmail` (+2 защита), `tower-shield` (+2 защита).
+Комплект `frostbound` (`elven-bow` + `tower-shield` + `chainmail`) даёт
+дополнительно +1 атака и +1 защита. `POST /worlds/:id/equipment/equip`
 проверяет владение и пересчитывает атрибуты как `statsForLevel(level) + бонусы`.
 Повторная экипировка того же предмета отклоняется. После победы бонусы сохраняются:
 награда пересчитывает статы с учётом экипировки.

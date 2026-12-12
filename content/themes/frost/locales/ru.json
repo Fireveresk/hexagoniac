@@ -144,6 +144,8 @@
   "character.attack": "РђС‚Р°РєР°",
   "character.defense": "Р—Р°С‰РёС‚Р°",
   "character.speed": "РЎРєРѕСЂРѕСЃС‚СЊ",
+  "character.sets": "Бонусы комплекта",
+  "set.frostbound": "Frostbound (+1 атака, +1 защита)",
   "character.equipment": "Р­РєРёРїРёСЂРѕРІРєР°",
   "character.inventory": "РџСЂРµРґРјРµС‚С‹",
   "character.none": "вЂ”",

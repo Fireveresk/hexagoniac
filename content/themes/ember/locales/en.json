@@ -144,6 +144,8 @@
   "character.attack": "Attack",
   "character.defense": "Defense",
   "character.speed": "Speed",
+  "character.sets": "Set bonuses",
+  "set.frostbound": "Frostbound (+1 attack, +1 defense)",
   "character.equipment": "Equipment",
   "character.inventory": "Items",
   "character.none": "—",
