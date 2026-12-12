@@ -138,10 +138,14 @@ describe('combat sessions', () => {
     let lastRevision = result.combat.revision;
     let lastPayload: Record<string, unknown> = { type: 'attack', targetId: '' };
 
+    let powerUsed = false;
     for (let turn = 0; turn < 20 && result.combat.status === 'actor_turn'; turn += 1) {
       const target = result.combat.combatants.find((item) => item.side === 'enemy' && item.hp > 0);
       expect(target).toBeDefined();
-      lastPayload = { type: 'attack', targetId: target?.id };
+      lastPayload = powerUsed
+        ? { type: 'attack', targetId: target?.id }
+        : { type: 'power_strike', targetId: target?.id };
+      powerUsed = true;
       lastRevision = result.combat.revision;
       finalCommand = randomUUID();
 

@@ -407,6 +407,7 @@ describe('dungeon lifecycle', () => {
       revision: number;
       combatants: Array<{ id: string; side: string; hp: number }>;
     };
+    let powerUsed = false;
     for (let turn = 0; turn < 30 && combat.status === 'actor_turn'; turn += 1) {
       const target = combat.combatants.find((item) => item.side === 'enemy' && item.hp > 0);
       if (!target) break;
@@ -417,9 +418,12 @@ describe('dungeon lifecycle', () => {
         payload: {
           commandId: randomUUID(),
           expectedRevision: combat.revision,
-          action: { type: 'attack', targetId: target.id },
+          action: powerUsed
+            ? { type: 'attack', targetId: target.id }
+            : { type: 'power_strike', targetId: target.id },
         },
       });
+      powerUsed = true;
       expect(action.statusCode).toBe(200);
       combat = action.json().data.combat as typeof combat;
     }
