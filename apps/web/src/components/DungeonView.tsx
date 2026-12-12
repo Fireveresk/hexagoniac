@@ -4,7 +4,15 @@ import { useEffect, useRef } from 'react';
 
 import { rendererPalette } from '../theme';
 
-export function DungeonView({ dungeon }: { dungeon: DungeonSnapshot }) {
+export function DungeonView({
+  dungeon,
+  insetTop = 0,
+  insetBottom = 0,
+}: {
+  dungeon: DungeonSnapshot;
+  insetTop?: number;
+  insetBottom?: number;
+}) {
   const containerRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<DungeonRendererHandle | null>(null);
 
@@ -28,5 +36,12 @@ export function DungeonView({ dungeon }: { dungeon: DungeonSnapshot }) {
     });
   }, [dungeon]);
 
-  return <div ref={containerRef} className="absolute inset-0" aria-label="Dungeon map" />;
+  return (
+    <div
+      ref={containerRef}
+      className="absolute inset-x-0"
+      style={{ top: insetTop, bottom: insetBottom }}
+      aria-label="Dungeon map"
+    />
+  );
 }

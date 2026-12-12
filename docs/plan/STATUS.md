@@ -201,6 +201,7 @@ pnpm.cmd run test:e2e      # 30 passed
 
 - комплект `frostbound` (+1 атака/+1 защита);
 - бонус отображается в панели персонажа;
+- панель комнаты подземелья снизу, `DungeonView` учитывает insets;
 - 236 unit/integration + 30 E2E.
 
 ## v0.15 Map UX

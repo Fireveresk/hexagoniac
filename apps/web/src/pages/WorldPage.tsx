@@ -40,6 +40,9 @@ export function WorldPage() {
   const { client } = useSession();
   const containerRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const dungeonPanelRef = useRef<HTMLDivElement>(null);
+  const [dungeonInsets, setDungeonInsets] = useState({ top: 0, bottom: 0 });
   const rendererRef = useRef<HexRendererHandle | null>(null);
   const snapshotRef = useRef<WorldSnapshot | null>(null);
   const busyRef = useRef(false);
@@ -161,6 +164,28 @@ export function WorldPage() {
     if (!dungeon && !combat && snapshot && rendererRef.current)
       rendererRef.current.render(snapshot);
   }, [combat, dungeon, snapshot]);
+
+  useEffect(() => {
+    if (!dungeon) {
+      setDungeonInsets({ top: 0, bottom: 0 });
+      return;
+    }
+    const update = () => {
+      setDungeonInsets({
+        top: headerRef.current?.offsetHeight ?? 0,
+        bottom: dungeonPanelRef.current?.offsetHeight ?? 0,
+      });
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    if (headerRef.current) observer.observe(headerRef.current);
+    if (dungeonPanelRef.current) observer.observe(dungeonPanelRef.current);
+    window.addEventListener('resize', update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, [dungeon]);
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -640,13 +665,20 @@ export function WorldPage() {
   return (
     <main className="fixed inset-0 overflow-hidden bg-[var(--hr-bg)]">
       {dungeon ? (
-        <DungeonView dungeon={dungeon} />
+        <DungeonView
+          dungeon={dungeon}
+          insetTop={dungeonInsets.top}
+          insetBottom={dungeonInsets.bottom}
+        />
       ) : (
         <div ref={containerRef} className="absolute inset-0" aria-label="World map" />
       )}
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col items-start">
-        <header className="pointer-events-none flex w-full flex-wrap items-center gap-x-3 gap-y-1 bg-black/45 px-4 py-3 backdrop-blur">
+        <header
+          ref={headerRef}
+          className="pointer-events-none flex w-full flex-wrap items-center gap-x-3 gap-y-1 bg-black/45 px-4 py-3 backdrop-blur"
+        >
           <Link
             to="/worlds"
             className="pointer-events-auto rounded-lg border border-[var(--hr-border)] px-2 py-1 text-sm"
@@ -802,8 +834,9 @@ export function WorldPage() {
 
         {dungeon && dungeonRoom ? (
           <aside
+            ref={dungeonPanelRef}
             aria-label={t('dungeon.actions')}
-            className="pointer-events-auto m-4 w-[min(20rem,calc(100%-2rem))] space-y-3 rounded-2xl border border-[var(--hr-border)] bg-[var(--hr-surface)] p-4"
+            className="pointer-events-auto fixed bottom-4 left-4 right-4 z-30 max-h-[45dvh] space-y-3 overflow-y-auto rounded-2xl border border-[var(--hr-border)] bg-[var(--hr-surface)] p-4 sm:right-auto sm:w-80"
           >
             <p className="text-sm text-[var(--hr-muted)]">
               {t('dungeon.roomKind', {
