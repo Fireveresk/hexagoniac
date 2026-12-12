@@ -3,7 +3,7 @@ import { deriveRngState } from '../random/streams.js';
 import { createRng } from '../random/xoshiro.js';
 import type { GeneratedWorld } from './worldgen.js';
 
-export type EventKind = 'treasure' | 'chest' | 'dungeon_entrance' | 'battle' | 'shrine';
+export type EventKind = 'treasure' | 'chest' | 'dungeon_entrance' | 'battle' | 'ambush' | 'shrine';
 
 export interface EventPlacement {
   /** Стабильный идентификатор: event:<q>,<r>. */
@@ -25,6 +25,7 @@ export const EVENT_TABLE: readonly EventWeight[] = [
   { kind: 'chest', weight: 3 },
   { kind: 'dungeon_entrance', weight: 1 },
   { kind: 'battle', weight: 4 },
+  { kind: 'ambush', weight: 1 },
   { kind: 'shrine', weight: 1 },
 ];
 

@@ -14,6 +14,7 @@
         "chest": 4,
         "dungeon_entrance": 1,
         "battle": 3,
+        "ambush": 1,
         "shrine": 1
       }
     },

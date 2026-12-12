@@ -5,6 +5,7 @@ export const EventKindSchema = z.enum([
   'chest',
   'dungeon_entrance',
   'battle',
+  'ambush',
   'shrine',
 ]);
 export type EventKind = z.infer<typeof EventKindSchema>;

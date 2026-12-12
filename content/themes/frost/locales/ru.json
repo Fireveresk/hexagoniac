@@ -54,6 +54,7 @@
   "event.chest": "Сундук",
   "event.dungeon_entrance": "Вход в подземелье",
   "event.battle": "Бой",
+  "event.ambush": "Засада",
   "event.shrine": "Святилище",
   "event.pray": "Помолиться",
   "event.healed": "Восстановлено {hp} HP",

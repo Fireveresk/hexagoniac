@@ -231,7 +231,7 @@ export async function startCombat(
       cell.passable,
       getEventRules(),
     );
-    if (!placement || placement.kind !== 'battle') {
+    if (!placement || (placement.kind !== 'battle' && placement.kind !== 'ambush')) {
       throw new ApiError('VALIDATION_FAILED', 422, 'Это событие не является боем');
     }
     if (!isExplored(Buffer.from(player.explored), coord, world.radius)) {
@@ -263,6 +263,7 @@ export async function startCombat(
       combatId,
       player: playerInput(character),
       enemies: createEncounter(world.seed, world.worldgenVersion, command.eventId, {
+        group: placement.kind === 'ambush',
         tier: character.level || 1,
       }),
     });
@@ -282,7 +283,7 @@ export async function startCombat(
     await t.insert(worldEvents).values({
       worldId,
       eventKey: command.eventId,
-      payload: { kind: 'battle', combatId },
+      payload: { kind: placement.kind, combatId },
     });
 
     const revision = world.revision + 1;

@@ -28,7 +28,14 @@ describe('scenario startup', () => {
           world: { radius: 12 },
           events: {
             chancePerMille: 90,
-            weights: { treasure: 1, chest: 3, dungeon_entrance: 1, battle: 4, shrine: 1 },
+            weights: {
+              treasure: 1,
+              chest: 3,
+              dungeon_entrance: 1,
+              battle: 4,
+              ambush: 1,
+              shrine: 1,
+            },
           },
           dungeon: { minRooms: 6, maxRooms: 9, chestCount: 2 },
           rewards: {

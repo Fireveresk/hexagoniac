@@ -30,7 +30,7 @@
       "kind": "scenario",
       "path": "scenarios/default",
       "version": "1.0.0",
-      "sha256": "2c11b9158a9fd61c0ea48ef87dd34d01c9bd7a0125e52a51569423154b90d445",
+      "sha256": "3a6024312d9cc6447e5bc0cede112615ec628df431aaa2afee8619b491cbc299",
       "engineRange": ">=0.1.0 <1.0.0"
     },
     {
@@ -38,7 +38,7 @@
       "kind": "scenario",
       "path": "scenarios/ember",
       "version": "1.0.0",
-      "sha256": "bc8e74e54bb9878bf6f18236741707c97a604ea95168c78b716422b85c6e912c",
+      "sha256": "e87db942a4c1766f424d559097c5d2d6c8dfac5244a1103c794f494d51d1e617",
       "engineRange": ">=0.1.0 <1.0.0"
     },
     {
@@ -46,7 +46,7 @@
       "kind": "scenario",
       "path": "scenarios/frost",
       "version": "1.0.0",
-      "sha256": "463f34d0ef6cd4d888fe62fc665bde8afafa6a29de175365a088e7d609667f19",
+      "sha256": "c0e2466460c7d1ea1cfa2d2aa7b57951d9a53028dd40ac4c0aebad4bfc6a73db",
       "engineRange": ">=0.1.0 <1.0.0"
     }
   ]

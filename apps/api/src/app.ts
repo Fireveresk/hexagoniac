@@ -151,6 +151,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       weights: {
         ...scenario.manifest.parameters.events.weights,
         shrine: scenario.manifest.parameters.events.weights.shrine ?? 0,
+        ambush: scenario.manifest.parameters.events.weights.ambush ?? 0,
       },
     },
     rewards: scenario.manifest.parameters.rewards,

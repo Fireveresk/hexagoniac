@@ -902,7 +902,9 @@ export function WorldPage() {
               {t(`event.${selectedEvent.kind}` as MessageKey)}
             </h2>
             <p className="text-sm text-[var(--hr-muted)]">
-              {selectedEvent.kind === 'battle' ? t('combat.fightPrompt') : null}
+              {selectedEvent.kind === 'battle' || selectedEvent.kind === 'ambush'
+                ? t('combat.fightPrompt')
+                : null}
             </p>
             <div className="flex justify-end gap-2">
               <button
@@ -936,7 +938,7 @@ export function WorldPage() {
                   {t('event.enter')}
                 </button>
               ) : null}
-              {selectedEvent.kind === 'battle' ? (
+              {selectedEvent.kind === 'battle' || selectedEvent.kind === 'ambush' ? (
                 <button
                   type="button"
                   autoFocus

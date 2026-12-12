@@ -532,7 +532,7 @@ export async function resolveEvent(
     if (alreadyResolved) throw new ApiError('EVENT_RESOLVED', 409, 'Событие уже разрешено');
 
     const kind: EventKind = placement.kind;
-    if (kind === 'battle' || kind === 'dungeon_entrance') {
+    if (kind === 'battle' || kind === 'ambush' || kind === 'dungeon_entrance') {
       throw new ApiError(
         'EVENT_UNAVAILABLE',
         409,

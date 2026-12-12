@@ -54,6 +54,7 @@
   "event.chest": "Chest",
   "event.dungeon_entrance": "Dungeon entrance",
   "event.battle": "Battle",
+  "event.ambush": "Ambush",
   "event.shrine": "Shrine",
   "event.pray": "Pray",
   "event.healed": "Healed {hp} HP",

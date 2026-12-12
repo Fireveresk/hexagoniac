@@ -122,6 +122,14 @@ describe('combat sessions', () => {
     expect(eventCell?.eventId).toBeUndefined();
   });
 
+  it('starts a group combat from an ambush event', async () => {
+    const { world, eventId } = await findWorldWith('ambush');
+    const response = await start(world, eventId);
+    expect(response.statusCode).toBe(200);
+    const result = response.json().data as CombatData;
+    expect(result.combat.combatants.filter((item) => item.side === 'enemy')).toHaveLength(2);
+  });
+
   it('reaches victory, grants rewards once and replays the final action', async () => {
     const { world, eventId } = await findWorldWith('battle');
     const started = await start(world, eventId);

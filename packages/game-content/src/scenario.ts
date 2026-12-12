@@ -7,6 +7,7 @@ const EventWeightsSchema = z
     chest: z.number().int().min(0).max(20),
     dungeon_entrance: z.number().int().min(0).max(20),
     battle: z.number().int().min(0).max(20),
+    ambush: z.number().int().min(0).max(20),
     shrine: z.number().int().min(0).max(20),
   })
   .strict()
@@ -16,6 +17,7 @@ const EventWeightsSchema = z
         weights.chest +
         weights.dungeon_entrance +
         weights.battle +
+        weights.ambush +
         weights.shrine >
       0,
     {
