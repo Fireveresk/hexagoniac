@@ -106,6 +106,8 @@ export function CombatView({
               <h2 className="font-semibold">{displayName(item.name)}</h2>
               <span className="text-xs text-[var(--hr-muted)]">
                 {item.side === 'player' ? t('combat.you') : t('combat.enemy')}
+                {item.boss ? ` · ${t('combat.boss')}` : ''}
+                {item.enraged ? ` · ${t('combat.enraged')}` : ''}
                 {item.guarding ? ` · ${t('combat.guarding')}` : ''}
               </span>
             </div>

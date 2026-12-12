@@ -115,6 +115,7 @@ export function createEncounter(
       ),
       defense: template.defense + Math.floor((tier - 1) / 3),
       speed: template.speed + (options.boss ? 1 : 0),
+      boss: options.boss ?? false,
       xpReward: Math.round(
         (template.xpReward * (options.boss ? 2 : 1) + (tier - 1) * 5) * (options.group ? 0.6 : 1),
       ),

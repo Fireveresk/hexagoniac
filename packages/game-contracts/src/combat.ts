@@ -30,6 +30,8 @@ export const CombatantSchema = z
     defense: z.number().int().nonnegative(),
     speed: z.number().int().nonnegative(),
     guarding: z.boolean(),
+    boss: z.boolean().optional(),
+    enraged: z.boolean().optional(),
     xpReward: z.number().int().nonnegative(),
     goldReward: z.number().int().nonnegative(),
   })
@@ -41,7 +43,7 @@ export const CombatLogEntrySchema = z
   .object({
     round: z.number().int().positive(),
     actorId: z.string().min(1),
-    action: z.enum(['attack', 'power_strike', 'defend', 'retreat']),
+    action: z.enum(['attack', 'power_strike', 'defend', 'retreat', 'enrage']),
     targetId: z.string().min(1).optional(),
     damage: z.number().int().nonnegative(),
     hpBefore: z.number().int().nonnegative(),

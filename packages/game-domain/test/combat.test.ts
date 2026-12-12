@@ -137,6 +137,17 @@ describe('combat engine', () => {
     );
   });
 
+  it('boss enrages below half HP and gains attack', () => {
+    const state = applyCombatAction(
+      build({ player: { attack: 6, speed: 100 }, enemy: { boss: true, maxHp: 20 } }),
+      { type: 'attack', targetId: 'rat' },
+    );
+    const boss = state.combatants.find((item) => item.id === 'rat');
+    expect(boss?.enraged).toBe(true);
+    expect(boss?.attack).toBe(3);
+    expect(state.log.some((entry) => entry.action === 'enrage')).toBe(true);
+  });
+
   it('retreat is terminal and grants no rewards', () => {
     const state = applyCombatAction(build(), { type: 'retreat' });
     expect(state.status).toBe('retreat');

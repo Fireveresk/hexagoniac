@@ -29,6 +29,8 @@ export interface Combatant {
   readonly defense: number;
   readonly speed: number;
   readonly guarding: boolean;
+  readonly boss: boolean;
+  readonly enraged: boolean;
   readonly xpReward: number;
   readonly goldReward: number;
 }
@@ -36,7 +38,7 @@ export interface Combatant {
 export interface CombatLogEntry {
   readonly round: number;
   readonly actorId: string;
-  readonly action: CombatAction['type'];
+  readonly action: CombatAction['type'] | 'enrage';
   readonly targetId?: string;
   readonly damage: number;
   readonly hpBefore: number;
@@ -73,6 +75,7 @@ export interface CombatantInput {
   readonly speed: number;
   readonly xpReward?: number;
   readonly goldReward?: number;
+  readonly boss?: boolean;
 }
 
 export type CombatErrorCode = 'INVALID_STATE' | 'INVALID_ACTION' | 'UNKNOWN_TARGET';
@@ -104,6 +107,8 @@ function combatant(input: CombatantInput): Combatant {
     defense: input.defense,
     speed: input.speed,
     guarding: false,
+    boss: input.boss ?? false,
+    enraged: false,
     xpReward: input.xpReward ?? 0,
     goldReward: input.goldReward ?? 0,
   };
@@ -202,17 +207,35 @@ function enemyTurn(state: CombatState, enemy: Combatant): CombatState {
   const player = state.combatants.find((item) => item.side === 'player');
   if (!player) throw new CombatError('INVALID_STATE', 'В бою нет игрока');
 
-  const rng = createRng(state.rngState);
-  const damage = damageRoll(enemy, player, rng);
+  let next = state;
+  let attacker = enemy;
+  const enrageEntries: CombatLogEntry[] = [];
+  if (enemy.boss && !enemy.enraged && enemy.hp <= Math.floor(enemy.maxHp / 2)) {
+    attacker = { ...enemy, enraged: true, attack: enemy.attack + 1 };
+    next = withCombatant(next, attacker);
+    enrageEntries.push({
+      round: next.round,
+      actorId: enemy.id,
+      action: 'enrage',
+      damage: 0,
+      hpBefore: player.hp,
+      hpAfter: player.hp,
+      state: 'action_resolved',
+    });
+  }
+
+  const rng = createRng(next.rngState);
+  const damage = damageRoll(attacker, player, rng);
   const hpAfter = Math.max(0, player.hp - damage);
   const nextPlayer: Combatant = { ...player, hp: hpAfter };
 
-  let next = withCombatant(state, nextPlayer);
+  next = withCombatant(next, nextPlayer);
   next = {
     ...next,
     rngState: rng.state(),
     log: [
       ...next.log,
+      ...enrageEntries,
       {
         round: next.round,
         actorId: enemy.id,
