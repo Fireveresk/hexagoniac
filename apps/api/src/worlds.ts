@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import {
   type ActiveDungeonResult,
   type BuyItemCommand,
+  type ClaimQuestCommand,
   type DungeonEnterCommand,
   type DungeonExitCommand,
   type DungeonLootCommand,
@@ -19,6 +20,11 @@ import {
   EventResolveResultSchema,
   type InventoryResult,
   type MoveCommand,
+  type QuestClaimResult,
+  QuestClaimResultSchema,
+  type QuestListResult,
+  type QuestStatus,
+  type QuestView,
   type Reward,
   type ShopBuyResult,
   ShopBuyResultSchema,
@@ -29,6 +35,7 @@ import {
   type WorldSummary,
 } from '@hexrealms/game-contracts';
 import {
+  type CharacterRow,
   characters,
   commandLog,
   type DungeonInstanceRow,
@@ -44,6 +51,8 @@ import {
   worlds,
 } from '@hexrealms/game-db';
 import {
+  advanceQuestProgress,
+  claimQuestState,
   createDungeonState,
   createExploredBitmap,
   createStream,
@@ -63,8 +72,11 @@ import {
   isExplored,
   lootDungeonChest,
   moveDungeon,
+  normalizeQuestState,
   placeEvents,
   projectFog,
+  questById,
+  QUESTS,
   shopCatalog,
   shopPrice,
   statsForLevel,
@@ -549,6 +561,8 @@ export async function resolveEvent(
         });
     }
 
+    await advanceCharacterQuests(t, character, 'earn_gold', rewards.gold);
+
     await t.insert(worldEvents).values({
       worldId,
       eventKey: eventId,
@@ -957,6 +971,8 @@ export async function lootDungeon(
       .set({ lastPlayedAt: now })
       .where(and(eq(worldPlayers.worldId, worldId), eq(worldPlayers.userId, user.id)));
 
+    await advanceCharacterQuests(t, character, 'earn_gold', reward.gold);
+
     const snapshot = await buildSnapshot(
       t,
       { ...world, revision, updatedAt: now },
@@ -1136,6 +1152,166 @@ export async function getInventory(
       rarity: item.rarity,
     })),
   };
+}
+
+function toQuestView(
+  character: { readonly quests?: Record<string, unknown> },
+  quest: (typeof QUESTS)[number],
+): QuestView {
+  const state = normalizeQuestState(character.quests);
+  const progress = state[quest.id] ?? { progress: 0, claimed: false };
+  const status: QuestStatus = progress.claimed
+    ? 'claimed'
+    : progress.progress >= quest.target
+      ? 'completed'
+      : 'active';
+  return {
+    id: quest.id,
+    metric: quest.metric,
+    progress: Math.min(progress.progress, quest.target),
+    target: quest.target,
+    status,
+    reward: {
+      gold: quest.rewardGold,
+      items: [...quest.rewardItems],
+    },
+  };
+}
+
+function questViews(character: { readonly quests?: Record<string, unknown> }): QuestView[] {
+  return QUESTS.map((quest) => toQuestView(character, quest));
+}
+
+export async function advanceCharacterQuests(
+  t: AppDatabase,
+  character: CharacterRow,
+  metric: 'defeat_enemy' | 'complete_dungeon' | 'earn_gold',
+  amount = 1,
+): Promise<void> {
+  const current = normalizeQuestState(character.quests);
+  const next = advanceQuestProgress(current, metric, amount);
+  if (JSON.stringify(current) === JSON.stringify(next)) return;
+  await t.update(characters).set({ quests: next }).where(eq(characters.id, character.id));
+  (character as { quests: Record<string, unknown> }).quests = next;
+}
+
+export async function getQuests(
+  db: AppDatabase,
+  userId: string,
+  worldId: string,
+): Promise<QuestListResult> {
+  await requireWorld(db, worldId, userId);
+  const [character] = await db
+    .select()
+    .from(characters)
+    .where(and(eq(characters.worldId, worldId), eq(characters.userId, userId)))
+    .limit(1);
+  return { quests: character ? questViews(character) : [] };
+}
+
+export async function claimQuest(
+  db: AppDatabase,
+  user: UserRow,
+  worldId: string,
+  questId: string,
+  command: ClaimQuestCommand,
+): Promise<QuestClaimResult> {
+  await requireWorld(db, worldId, user.id);
+  const quest = questById(questId);
+  if (!quest) throw new ApiError('NOT_FOUND', 404, 'Квест не найден');
+
+  const [logged] = await db
+    .select()
+    .from(commandLog)
+    .where(and(eq(commandLog.worldId, worldId), eq(commandLog.commandId, command.commandId)))
+    .limit(1);
+  if (logged) {
+    const parsed = QuestClaimResultSchema.safeParse(logged.result);
+    if (!parsed.success) throw new ApiError('INTERNAL', 500, 'Повреждённый лог команды');
+    return parsed.data;
+  }
+
+  return db.transaction(async (tx) => {
+    const t = tx as unknown as AppDatabase;
+
+    const [world] = await t
+      .select()
+      .from(worlds)
+      .where(and(eq(worlds.id, worldId), eq(worlds.ownerId, user.id)))
+      .for('update');
+    if (!world) throw new ApiError('NOT_FOUND', 404, 'Мир не найден');
+    if (world.revision !== command.expectedRevision) {
+      throw new ApiError('REVISION_CONFLICT', 409, 'Мир изменился, обновите снапшот');
+    }
+
+    const [player] = await t
+      .select()
+      .from(worldPlayers)
+      .where(and(eq(worldPlayers.worldId, worldId), eq(worldPlayers.userId, user.id)))
+      .for('update');
+    if (!player) throw new ApiError('NOT_FOUND', 404, 'Мир не найден');
+
+    const [character] = await t
+      .select()
+      .from(characters)
+      .where(and(eq(characters.worldId, worldId), eq(characters.userId, user.id)))
+      .for('update');
+    if (!character) throw new ApiError('INTERNAL', 500, 'Персонаж не найден');
+
+    const state = normalizeQuestState(character.quests);
+    const progress = state[quest.id] ?? { progress: 0, claimed: false };
+    if (progress.claimed) throw new ApiError('VALIDATION_FAILED', 422, 'Награда уже получена');
+    if (progress.progress < quest.target) {
+      throw new ApiError('VALIDATION_FAILED', 422, 'Квест ещё не выполнен');
+    }
+
+    const nextState = claimQuestState(state, quest);
+    const gold = character.gold + quest.rewardGold;
+    await t
+      .update(characters)
+      .set({ gold, quests: nextState })
+      .where(eq(characters.id, character.id));
+
+    for (const item of quest.rewardItems) {
+      await t
+        .insert(inventoryItems)
+        .values({ characterId: character.id, itemKey: item.itemKey, quantity: item.quantity })
+        .onConflictDoUpdate({
+          target: [inventoryItems.characterId, inventoryItems.itemKey],
+          set: { quantity: sql`${inventoryItems.quantity} + ${item.quantity}` },
+        });
+    }
+
+    const revision = world.revision + 1;
+    const now = new Date();
+    await t.update(worlds).set({ revision, updatedAt: now }).where(eq(worlds.id, worldId));
+    await t
+      .update(worldPlayers)
+      .set({ lastPlayedAt: now })
+      .where(and(eq(worldPlayers.worldId, worldId), eq(worldPlayers.userId, user.id)));
+
+    const snapshot = await buildSnapshot(
+      t,
+      { ...world, revision, updatedAt: now },
+      { ...player, lastPlayedAt: now },
+      user.id,
+    );
+    const result: QuestClaimResult = {
+      snapshot,
+      quest: toQuestView({ quests: nextState }, quest),
+      reward: { gold: quest.rewardGold, items: [...quest.rewardItems] },
+    };
+
+    await t.insert(commandLog).values({
+      worldId,
+      userId: user.id,
+      commandId: command.commandId,
+      commandType: 'quest_claim',
+      result: result as unknown as Record<string, unknown>,
+    });
+
+    return result;
+  });
 }
 
 export async function getShop(

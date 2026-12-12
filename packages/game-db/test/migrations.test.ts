@@ -46,6 +46,7 @@ describe('migrations', () => {
       '0004_dungeon_active',
       '0005_character_equipment',
       '0006_dungeon_combat',
+      '0007_character_quests',
     ]);
 
     const second = await applyMigrations(createPgliteMigrationDatabase(client));
@@ -59,6 +60,7 @@ describe('migrations', () => {
       '0004_dungeon_active',
       '0005_character_equipment',
       '0006_dungeon_combat',
+      '0007_character_quests',
     ]);
     expect(status.pending).toEqual([]);
   });

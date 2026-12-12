@@ -9,4 +9,5 @@ export * from './equipment.js';
 export * from './events.js';
 export * from './fog.js';
 export * from './progression.js';
+export * from './quests.js';
 export * from './worldgen.js';

@@ -4,6 +4,7 @@ import type {
   DungeonSnapshot,
   EventKind,
   InventoryResult,
+  QuestView,
   ShopCatalog,
   WorldSnapshot,
 } from '@hexrealms/game-contracts';
@@ -15,6 +16,7 @@ import { ApiClientError } from '../api/client';
 import { CharacterPanel } from '../components/CharacterPanel';
 import { CombatView } from '../components/CombatView';
 import { DungeonView } from '../components/DungeonView';
+import { QuestPanel } from '../components/QuestPanel';
 import { ShopPanel } from '../components/ShopPanel';
 import type { MessageKey } from '../i18n/messages';
 import { t } from '../i18n/translator';
@@ -46,6 +48,8 @@ export function WorldPage() {
   const [inventory, setInventory] = useState<InventoryResult | null>(null);
   const [shop, setShop] = useState<ShopCatalog | null>(null);
   const [showShop, setShowShop] = useState(false);
+  const [quests, setQuests] = useState<QuestView[] | null>(null);
+  const [showQuests, setShowQuests] = useState(false);
   const [showInventory, setShowInventory] = useState(false);
   const [showCharacter, setShowCharacter] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<SelectedEvent | null>(null);
@@ -485,6 +489,47 @@ export function WorldPage() {
     }
   }
 
+  async function openQuests() {
+    const current = snapshotRef.current;
+    if (!current || busyRef.current) return;
+    setShowQuests(true);
+    setError(null);
+    try {
+      const result = await client.getQuests(current.worldId);
+      setQuests(result.quests);
+    } catch (cause) {
+      setShowQuests(false);
+      setError(errorText(cause));
+    }
+  }
+
+  async function claimQuest(questId: string) {
+    const current = snapshotRef.current;
+    if (!current || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await client.claimQuest(current.worldId, questId, {
+        commandId: crypto.randomUUID(),
+        expectedRevision: current.revision,
+      });
+      apply(result.snapshot);
+      const nextInventory = await client.getInventory(current.worldId).catch(() => null);
+      if (nextInventory) setInventory(nextInventory);
+      setQuests(
+        (previous) =>
+          previous?.map((quest) => (quest.id === questId ? result.quest : quest)) ?? null,
+      );
+      setNotice(t('quest.claimedNotice', { gold: result.reward.gold }));
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
   function onDialogKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Escape') {
       setSelectedEvent(null);
@@ -601,6 +646,13 @@ export function WorldPage() {
         >
           {t('shop.toggle')}
         </button>
+        <button
+          type="button"
+          onClick={() => void openQuests()}
+          className="pointer-events-auto rounded-lg border border-[var(--hr-border)] px-2 py-1 text-sm"
+        >
+          {t('quest.toggle')}
+        </button>
       </header>
 
       {dungeon && dungeonRoom ? (
@@ -668,6 +720,15 @@ export function WorldPage() {
           busy={busy}
           onBuy={(itemKey) => void buyFromShop(itemKey)}
           onClose={() => setShowShop(false)}
+        />
+      ) : null}
+
+      {showQuests && quests ? (
+        <QuestPanel
+          quests={quests}
+          busy={busy}
+          onClaim={(questId) => void claimQuest(questId)}
+          onClose={() => setShowQuests(false)}
         />
       ) : null}
 

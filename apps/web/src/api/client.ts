@@ -4,6 +4,7 @@ import {
   type AuthSession,
   AuthSessionSchema,
   type BuyItemCommand,
+  type ClaimQuestCommand,
   type CombatCommand,
   type CombatResult,
   CombatResultSchema,
@@ -32,6 +33,10 @@ import {
   MeSchema,
   MetaSchema,
   type MoveCommand,
+  type QuestClaimResult,
+  QuestClaimResultSchema,
+  type QuestListResult,
+  QuestListResultSchema,
   type ShopBuyResult,
   ShopBuyResultSchema,
   type ShopCatalog,
@@ -100,6 +105,12 @@ export interface ApiClient {
   useItem(worldId: string, command: UseItemCommand): Promise<WorldSnapshot>;
   getShop(worldId: string): Promise<ShopCatalog>;
   buyItem(worldId: string, command: BuyItemCommand): Promise<ShopBuyResult>;
+  getQuests(worldId: string): Promise<QuestListResult>;
+  claimQuest(
+    worldId: string,
+    questId: string,
+    command: ClaimQuestCommand,
+  ): Promise<QuestClaimResult>;
   getActiveCombat(worldId: string): Promise<{ combat: CombatSnapshot | null }>;
   startCombat(worldId: string, command: CombatStartCommand): Promise<CombatResult>;
   startDungeonCombat(worldId: string, command: DungeonCombatStartCommand): Promise<CombatResult>;
@@ -237,6 +248,14 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         method: 'POST',
         body: JSON.stringify(command),
       }),
+    getQuests: (worldId) =>
+      request(`/worlds/${encodeURIComponent(worldId)}/quests`, QuestListResultSchema),
+    claimQuest: (worldId, questId, command) =>
+      request(
+        `/worlds/${encodeURIComponent(worldId)}/quests/${encodeURIComponent(questId)}/claim`,
+        QuestClaimResultSchema,
+        { method: 'POST', body: JSON.stringify(command) },
+      ),
     getActiveCombat: (worldId) =>
       request(`/worlds/${encodeURIComponent(worldId)}/combat/active`, ActiveCombatResultSchema),
     startCombat: (worldId, command) =>

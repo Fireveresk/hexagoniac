@@ -46,7 +46,7 @@ import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 
 import type { AppDatabase } from './db.js';
 import { ApiError } from './errors.js';
-import { buildSnapshot, getEventRules } from './worlds.js';
+import { advanceCharacterQuests, buildSnapshot, getEventRules } from './worlds.js';
 
 const EVENT_ID_PATTERN = /^event:(-?\d+),(-?\d+)$/;
 const ACTIVE_STATUSES = [
@@ -548,16 +548,25 @@ export async function combatAction(
             .for('update');
           if (dungeon) {
             try {
-              const state = clearDungeonRoom(dungeon.state as unknown as DungeonState, row.roomId);
+              const previous = dungeon.state as unknown as DungeonState;
+              const wasBoss =
+                previous.rooms.find((room) => room.id === row.roomId)?.kind === 'boss';
+              const state = clearDungeonRoom(previous, row.roomId);
               await t
                 .update(dungeonInstances)
                 .set({ state: state as unknown as Record<string, unknown> })
                 .where(eq(dungeonInstances.id, dungeon.id));
+              if (wasBoss) {
+                await advanceCharacterQuests(t, character, 'complete_dungeon', 1);
+              }
             } catch (error) {
               if (!(error instanceof DungeonError)) throw error;
             }
           }
         }
+
+        await advanceCharacterQuests(t, character, 'defeat_enemy', 1);
+        await advanceCharacterQuests(t, character, 'earn_gold', reward.gold);
       }
     }
 

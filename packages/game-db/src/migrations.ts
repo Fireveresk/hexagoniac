@@ -153,6 +153,10 @@ CREATE INDEX IF NOT EXISTS combat_sessions_dungeon_idx
   ON combat_sessions (dungeon_id, room_id);
 `;
 
+const CHARACTER_QUESTS_SQL = `
+ALTER TABLE characters ADD COLUMN IF NOT EXISTS quests jsonb NOT NULL DEFAULT '{}'::jsonb;
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   { id: '0001_init', sql: INIT_SQL },
   { id: '0002_world_creations', sql: WORLD_CREATIONS_SQL },
@@ -160,4 +164,5 @@ export const MIGRATIONS: readonly Migration[] = [
   { id: '0004_dungeon_active', sql: DUNGEON_ACTIVE_SQL },
   { id: '0005_character_equipment', sql: CHARACTER_EQUIPMENT_SQL },
   { id: '0006_dungeon_combat', sql: DUNGEON_COMBAT_SQL },
+  { id: '0007_character_quests', sql: CHARACTER_QUESTS_SQL },
 ];

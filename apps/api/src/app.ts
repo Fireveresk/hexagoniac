@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { loadPackRegistry, loadScenarioPack, loadThemePack } from '@hexrealms/game-content';
 import {
   BuyItemCommandSchema,
+  ClaimQuestCommandSchema,
   CombatCommandSchema,
   CombatStartCommandSchema,
   CreateWorldCommandSchema,
@@ -45,6 +46,7 @@ import { ApiError, sendError, sendOk } from './errors.js';
 import { createRateLimiter } from './rate-limit.js';
 import {
   buyItem,
+  claimQuest,
   configureWorldContent,
   createWorld,
   ensureUser,
@@ -53,6 +55,7 @@ import {
   exitDungeon,
   getActiveDungeon,
   getInventory,
+  getQuests,
   getShop,
   getWorldSnapshot,
   listWorlds,
@@ -84,6 +87,12 @@ export interface BuildAppOptions {
 
 const devLoginSchema = z.object({ sub: z.string().min(1).max(128) }).strict();
 const worldParamsSchema = z.object({ worldId: z.string().regex(UUID_PATTERN) }).strict();
+const questParamsSchema = z
+  .object({
+    worldId: z.string().regex(UUID_PATTERN),
+    questId: z.string().regex(/^[a-z0-9_]+$/),
+  })
+  .strict();
 const combatParamsSchema = z.object({ combatId: z.string().regex(UUID_PATTERN) }).strict();
 const eventParamsSchema = z
   .object({
@@ -520,6 +529,30 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     if (!params.success) throw validationError(params.error);
     const user = await ensureUser(database.db, authSubject(request));
     const result = await getShop(database.db, user.id, params.data.worldId);
+    return sendOk(reply, request.id, result);
+  });
+
+  app.get('/worlds/:worldId/quests', authed, async (request, reply) => {
+    const params = worldParamsSchema.safeParse(request.params);
+    if (!params.success) throw validationError(params.error);
+    const user = await ensureUser(database.db, authSubject(request));
+    const result = await getQuests(database.db, user.id, params.data.worldId);
+    return sendOk(reply, request.id, result);
+  });
+
+  app.post('/worlds/:worldId/quests/:questId/claim', authed, async (request, reply) => {
+    const params = questParamsSchema.safeParse(request.params);
+    if (!params.success) throw validationError(params.error);
+    const body = ClaimQuestCommandSchema.safeParse(request.body);
+    if (!body.success) throw validationError(body.error);
+    const user = await ensureUser(database.db, authSubject(request));
+    const result = await claimQuest(
+      database.db,
+      user,
+      params.data.worldId,
+      params.data.questId,
+      body.data,
+    );
     return sendOk(reply, request.id, result);
   });
 

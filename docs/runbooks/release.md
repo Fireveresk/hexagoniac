@@ -18,7 +18,8 @@
 
 - Применяются при старте API (`applyMigrations`).
 - На staging прогнать на копии БД, затем на основной.
-- Проверить `0005_character_equipment`, `0006_dungeon_combat` и unique-индекс `dungeon_active_user_idx`.
+- Проверить `0005_character_equipment`, `0006_dungeon_combat`,
+  `0007_character_quests` и unique-индекс `dungeon_active_user_idx`.
 
 ## Staging
 
