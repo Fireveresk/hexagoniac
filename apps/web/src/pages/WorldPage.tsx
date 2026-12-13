@@ -13,7 +13,7 @@ import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from 're
 import { Link, useParams } from 'react-router-dom';
 
 import { ApiClientError } from '../api/client';
-import { playSound } from '../audio/sfx';
+import { type AmbientMood, playSound, setAmbientMood, startAmbientAudio } from '../audio/sfx';
 import { AudioToggle } from '../components/AudioToggle';
 import { CharacterPanel } from '../components/CharacterPanel';
 import { CombatView } from '../components/CombatView';
@@ -93,6 +93,27 @@ export function WorldPage() {
       cancelled = true;
     };
   }, [apply, client, worldId]);
+
+  const currentTerrain = snapshot?.cells.find(
+    (cell) => cell.coord.q === snapshot.position.q && cell.coord.r === snapshot.position.r,
+  )?.terrain;
+
+  useEffect(() => {
+    const unlock = () => startAmbientAudio();
+    window.addEventListener('pointerdown', unlock, { once: true });
+    return () => window.removeEventListener('pointerdown', unlock);
+  }, []);
+
+  useEffect(() => {
+    if (!currentTerrain) return;
+    const mood: AmbientMood =
+      currentTerrain === 'water' || currentTerrain === 'mountain' || currentTerrain === 'hills'
+        ? currentTerrain
+        : currentTerrain === 'forest'
+          ? 'forest'
+          : 'plains';
+    setAmbientMood(mood);
+  }, [currentTerrain]);
 
   const move = useCallback(
     async (q: number, r: number) => {

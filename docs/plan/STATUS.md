@@ -197,6 +197,12 @@ $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $PWD '.playwright-browsers'
 pnpm.cmd run test:e2e      # 30 passed
 ```
 
+## v0.24 Biome Ambience
+
+- ambient по биому;
+- пульс маркеров врагов;
+- 243 unit/integration + 30 E2E.
+
 ## v0.23 Atmosphere
 
 - ambient-фон;

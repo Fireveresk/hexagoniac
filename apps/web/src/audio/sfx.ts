@@ -11,10 +11,21 @@ export type SoundName =
   | 'defeat'
   | 'error';
 
+export type AmbientMood = 'plains' | 'forest' | 'hills' | 'water' | 'mountain';
+
 const STORAGE_KEY = 'hexrealms.sfx.muted';
 let context: AudioContext | null = null;
 let muted = readMuted();
 let ambient: { gain: GainNode; oscillators: OscillatorNode[] } | null = null;
+let ambientMood: AmbientMood = 'plains';
+
+const MOOD_FREQUENCIES: Record<AmbientMood, readonly [number, number, number]> = {
+  plains: [55, 82.5, 110],
+  forest: [49, 73.5, 98],
+  hills: [58, 87, 116],
+  water: [44, 66, 88],
+  mountain: [65.5, 98, 131],
+};
 
 function readMuted(): boolean {
   if (typeof window === 'undefined') return false;
@@ -63,7 +74,8 @@ function startAmbient(ctx: AudioContext): void {
   gain.gain.setValueAtTime(0.0001, ctx.currentTime);
   gain.gain.exponentialRampToValueAtTime(0.008, ctx.currentTime + 2);
   gain.connect(ctx.destination);
-  const oscillators = [55, 82.5, 110].map((frequency, index) => {
+  const frequencies = MOOD_FREQUENCIES[ambientMood];
+  const oscillators = frequencies.map((frequency, index) => {
     const oscillator = ctx.createOscillator();
     oscillator.type = index === 2 ? 'sine' : 'triangle';
     oscillator.frequency.setValueAtTime(frequency, ctx.currentTime);
@@ -72,6 +84,25 @@ function startAmbient(ctx: AudioContext): void {
     return oscillator;
   });
   ambient = { gain, oscillators };
+}
+
+export function setAmbientMood(mood: AmbientMood): void {
+  ambientMood = mood;
+  if (!ambient || !context) return;
+  const now = context.currentTime;
+  const frequencies = MOOD_FREQUENCIES[mood];
+  ambient.oscillators.forEach((oscillator, index) => {
+    const target = frequencies[index];
+    if (target) oscillator.frequency.setTargetAtTime(target, now, 0.8);
+  });
+}
+
+export function startAmbientAudio(): void {
+  if (muted) return;
+  const ctx = audioContext();
+  if (!ctx) return;
+  if (ctx.state === 'suspended') void ctx.resume();
+  startAmbient(ctx);
 }
 
 function stopAmbient(): void {

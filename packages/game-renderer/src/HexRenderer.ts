@@ -64,6 +64,7 @@ const MAX_ZOOM = 2.5;
 
 class HexScene extends Phaser.Scene {
   private graphics!: Phaser.GameObjects.Graphics;
+  private enemyRings: Phaser.GameObjects.Arc[] = [];
   private dirty = true;
   private dragging = false;
   private moved = false;
@@ -258,6 +259,8 @@ class HexScene extends Phaser.Scene {
     const graphics = this.graphics;
     graphics.clear();
     if (!snapshot) return;
+    for (const ring of this.enemyRings) ring.destroy();
+    this.enemyRings = [];
 
     const cam = this.cameras.main;
     const view = cam.worldView;
@@ -299,6 +302,17 @@ class HexScene extends Phaser.Scene {
 
     for (const enemy of snapshot.roamingEnemies ?? []) {
       const center = axialToPixel(enemy.coord, { size: this.size });
+      const ring = this.add
+        .circle(center.x, center.y, this.size * 0.29)
+        .setStrokeStyle(2, 0xff8c42, 0.8);
+      this.tweens.add({
+        targets: ring,
+        alpha: { from: 0.15, to: 0.9 },
+        duration: 900,
+        yoyo: true,
+        repeat: -1,
+      });
+      this.enemyRings.push(ring);
       graphics.fillStyle(0xff8c42, 0.95);
       graphics.fillCircle(center.x, center.y, this.size * 0.2);
       graphics.lineStyle(3, 0x07101f, 1);
