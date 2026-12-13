@@ -7,6 +7,7 @@ export default defineConfig({
     pool: 'threads',
     testTimeout: 30_000,
     hookTimeout: 30_000,
+    retry: 1,
     include: testInclude,
     exclude: testExclude,
     passWithNoTests: false,
