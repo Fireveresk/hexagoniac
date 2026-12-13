@@ -206,5 +206,7 @@
   "character.bonusAttack": "Attack +{value}",
   "character.bonusDefense": "Defense +{value}",
   "character.bonusSpeed": "Speed +{value}",
-  "world.enemiesNearby": "Enemies nearby"
+  "world.enemiesNearby": "Enemies nearby",
+  "world.soundOn": "Sound on",
+  "world.soundOff": "Sound off"
 }

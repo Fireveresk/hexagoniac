@@ -1,0 +1,120 @@
+export type SoundName =
+  | 'click'
+  | 'move'
+  | 'attack'
+  | 'power'
+  | 'cleave'
+  | 'defend'
+  | 'heal'
+  | 'hit'
+  | 'victory'
+  | 'defeat'
+  | 'error';
+
+const STORAGE_KEY = 'hexrealms.sfx.muted';
+let context: AudioContext | null = null;
+let muted = readMuted();
+
+function readMuted(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function audioContext(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  const Ctor =
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctor) return null;
+  context ??= new Ctor();
+  return context;
+}
+
+function tone(
+  ctx: AudioContext,
+  frequency: number,
+  duration: number,
+  type: OscillatorType,
+  gainValue: number,
+  delay = 0,
+): void {
+  const oscillator = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const start = ctx.currentTime + delay;
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(Math.max(40, frequency), start);
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(gainValue, start + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  oscillator.connect(gain);
+  gain.connect(ctx.destination);
+  oscillator.start(start);
+  oscillator.stop(start + duration + 0.02);
+}
+
+export function isSoundMuted(): boolean {
+  return muted;
+}
+
+export function setSoundMuted(value: boolean): void {
+  muted = value;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, value ? '1' : '0');
+  } catch {
+    // storage may be unavailable in private mode
+  }
+}
+
+export function playSound(name: SoundName): void {
+  if (muted) return;
+  const ctx = audioContext();
+  if (!ctx) return;
+  if (ctx.state === 'suspended') void ctx.resume();
+  switch (name) {
+    case 'click':
+      tone(ctx, 520, 0.045, 'triangle', 0.03);
+      break;
+    case 'move':
+      tone(ctx, 320, 0.05, 'sine', 0.035);
+      break;
+    case 'attack':
+      tone(ctx, 190, 0.11, 'sawtooth', 0.06);
+      tone(ctx, 130, 0.12, 'triangle', 0.04);
+      break;
+    case 'power':
+      tone(ctx, 150, 0.18, 'square', 0.055);
+      tone(ctx, 90, 0.2, 'sawtooth', 0.045);
+      break;
+    case 'cleave':
+      tone(ctx, 260, 0.13, 'sawtooth', 0.05);
+      tone(ctx, 170, 0.15, 'square', 0.04);
+      break;
+    case 'defend':
+      tone(ctx, 300, 0.13, 'triangle', 0.04);
+      break;
+    case 'heal':
+      tone(ctx, 480, 0.12, 'sine', 0.04);
+      tone(ctx, 720, 0.16, 'sine', 0.03, 0.08);
+      break;
+    case 'hit':
+      tone(ctx, 105, 0.08, 'triangle', 0.07);
+      break;
+    case 'victory':
+      [523, 659, 784].forEach((frequency, index) =>
+        tone(ctx, frequency, 0.18, 'triangle', 0.045, index * 0.1),
+      );
+      break;
+    case 'defeat':
+      [220, 180, 140].forEach((frequency, index) =>
+        tone(ctx, frequency, 0.22, 'sawtooth', 0.04, index * 0.12),
+      );
+      break;
+    case 'error':
+      tone(ctx, 130, 0.12, 'square', 0.035);
+      break;
+  }
+}

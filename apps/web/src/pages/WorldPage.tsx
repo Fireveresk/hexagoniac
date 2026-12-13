@@ -13,6 +13,8 @@ import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from 're
 import { Link, useParams } from 'react-router-dom';
 
 import { ApiClientError } from '../api/client';
+import { playSound } from '../audio/sfx';
+import { AudioToggle } from '../components/AudioToggle';
 import { CharacterPanel } from '../components/CharacterPanel';
 import { CombatView } from '../components/CombatView';
 import { DungeonView } from '../components/DungeonView';
@@ -108,6 +110,7 @@ export function WorldPage() {
           to: { q, r },
         });
         apply(next);
+        playSound('move');
         setNotice(null);
       } catch (cause) {
         if (cause instanceof ApiClientError && cause.code === 'REVISION_CONFLICT') {
@@ -432,6 +435,17 @@ export function WorldPage() {
     if (!combat || busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
+    playSound(
+      action.type === 'power_strike'
+        ? 'power'
+        : action.type === 'cleave'
+          ? 'cleave'
+          : action.type === 'defend'
+            ? 'defend'
+            : action.type === 'second_wind'
+              ? 'heal'
+              : 'attack',
+    );
     try {
       const result = await client.combatAction(combat.combatId, {
         commandId: crypto.randomUUID(),
@@ -440,6 +454,9 @@ export function WorldPage() {
       });
       setCombat(result.combat);
       apply(result.snapshot);
+      if (result.combat.status === 'victory') playSound('victory');
+      if (result.combat.status === 'defeat') playSound('defeat');
+      if (result.combat.status === 'retreat') playSound('click');
       if (result.reward) {
         setNotice(t('combat.reward', { xp: result.reward.xp, gold: result.reward.gold }));
         const nextInventory = await client.getInventory(result.snapshot.worldId).catch(() => null);
@@ -455,6 +472,7 @@ export function WorldPage() {
   }
 
   function finishCombat() {
+    playSound('click');
     setCombat(null);
     setError(null);
     setNotice(null);
@@ -763,6 +781,7 @@ export function WorldPage() {
           >
             {t('world.center')}
           </button>
+          <AudioToggle />
           <button
             type="button"
             onClick={() => setShowInventory((value) => !value)}

@@ -206,5 +206,7 @@
   "character.bonusAttack": "Атака +{value}",
   "character.bonusDefense": "Защита +{value}",
   "character.bonusSpeed": "Скорость +{value}",
-  "world.enemiesNearby": "Враги рядом"
+  "world.enemiesNearby": "Враги рядом",
+  "world.soundOn": "Звук включён",
+  "world.soundOff": "Звук выключен"
 }

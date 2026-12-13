@@ -197,6 +197,13 @@ $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $PWD '.playwright-browsers'
 pnpm.cmd run test:e2e      # 30 passed
 ```
 
+## v0.22 Audio & Feedback
+
+- WebAudio SFX;
+- mute в localStorage;
+- анимации активного бойца/HP/лога;
+- 243 unit/integration + 30 E2E.
+
 ## v0.21 Roaming Enemies
 
 - 3 врага на мир, детерминированный спавн;

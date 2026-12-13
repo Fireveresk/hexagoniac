@@ -106,9 +106,9 @@ export function CombatView({
         {combat.combatants.map((item) => (
           <article
             key={item.id}
-            className={`rounded-xl border p-3 ${
+            className={`rounded-xl border p-3 transition-[border-color,box-shadow,transform] duration-200 ${
               item.id === combat.activeCombatantId
-                ? 'border-[var(--hr-accent)]'
+                ? 'border-[var(--hr-accent)] shadow-[0_0_0_1px_var(--hr-accent),0_0_24px_-8px_var(--hr-accent)]'
                 : 'border-[var(--hr-border)]'
             } ${item.hp <= 0 ? 'opacity-50' : ''}`}
           >
@@ -129,7 +129,7 @@ export function CombatView({
             </div>
             <div className="mt-2 h-2 overflow-hidden rounded bg-[var(--hr-border)]">
               <div
-                className="h-full bg-[var(--hr-accent)]"
+                className="h-full bg-[var(--hr-accent)] transition-[width] duration-300 ease-out"
                 style={{ width: `${hpPercent(item.hp, item.maxHp)}%` }}
               />
             </div>
@@ -255,7 +255,12 @@ export function CombatView({
         <h2 className="text-sm font-semibold text-[var(--hr-muted)]">{t('combat.log')}</h2>
         <ol aria-live="polite" className="mt-2 max-h-48 space-y-1 overflow-y-auto text-sm">
           {combat.log.slice(-12).map((entry, index) => (
-            <li key={`${entry.round}-${entry.actorId}-${index}`}>
+            <li
+              key={`${entry.round}-${entry.actorId}-${index}`}
+              className={
+                index === Math.min(combat.log.length, 12) - 1 ? 'combat-log-latest' : undefined
+              }
+            >
               {t('combat.logLine', {
                 round: entry.round,
                 actor: nameOf(entry.actorId),
