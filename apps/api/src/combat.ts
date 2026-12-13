@@ -25,6 +25,7 @@ import {
   worlds,
 } from '@hexrealms/game-db';
 import {
+  activeEquipmentSets,
   applyCombatAction,
   clearDungeonRoom,
   type CombatantInput,
@@ -87,6 +88,8 @@ function playerInput(character: CharacterRow): CombatantInput {
   const level = character.level || 1;
   const stats = statsForLevel(level);
   const attributes = character.attributes ?? {};
+  const equipment = character.equipment ?? [];
+  const sets = activeEquipmentSets(equipment);
   return {
     id: 'player',
     name: character.name,
@@ -95,8 +98,12 @@ function playerInput(character: CharacterRow): CombatantInput {
     attack: attributes.attack ?? stats.attack,
     defense: attributes.defense ?? stats.defense,
     speed: attributes.speed ?? stats.speed,
-    weaponBleed: (character.equipment ?? []).includes('silver-dagger') ? 2 : 0,
+    weaponBleed: equipment.includes('silver-dagger') ? 2 : 0,
     poisonOnHit: 0,
+    resistances: {
+      bleed: equipment.includes('chainmail') || sets.includes('frostbound') ? 1 : 0,
+      poison: equipment.includes('tower-shield') || sets.includes('frostbound') ? 1 : 0,
+    },
   };
 }
 

@@ -28,6 +28,15 @@ export const CombatStatusesSchema = z
 
 export type CombatStatuses = z.infer<typeof CombatStatusesSchema>;
 
+export const CombatResistancesSchema = z
+  .object({
+    bleed: z.number().int().min(0).max(9),
+    poison: z.number().int().min(0).max(9),
+  })
+  .strict();
+
+export type CombatResistances = z.infer<typeof CombatResistancesSchema>;
+
 export const CombatantSchema = z
   .object({
     id: z.string().min(1).max(64),
@@ -42,6 +51,7 @@ export const CombatantSchema = z
     boss: z.boolean().optional(),
     enraged: z.boolean().optional(),
     statuses: CombatStatusesSchema.optional(),
+    resistances: CombatResistancesSchema.optional(),
     weaponBleed: z.number().int().nonnegative().optional(),
     poisonOnHit: z.number().int().nonnegative().optional(),
     xpReward: z.number().int().nonnegative(),

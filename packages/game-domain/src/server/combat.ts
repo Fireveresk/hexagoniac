@@ -26,6 +26,11 @@ export interface CombatStatuses {
   readonly poison: number;
 }
 
+export interface CombatResistances {
+  readonly bleed: number;
+  readonly poison: number;
+}
+
 export interface Combatant {
   readonly id: string;
   readonly name: string;
@@ -39,6 +44,7 @@ export interface Combatant {
   readonly boss: boolean;
   readonly enraged: boolean;
   readonly statuses: CombatStatuses;
+  readonly resistances: CombatResistances;
   readonly weaponBleed: number;
   readonly poisonOnHit: number;
   readonly xpReward: number;
@@ -87,6 +93,7 @@ export interface CombatantInput {
   readonly goldReward?: number;
   readonly boss?: boolean;
   readonly statuses?: CombatStatuses;
+  readonly resistances?: CombatResistances;
   readonly weaponBleed?: number;
   readonly poisonOnHit?: number;
 }
@@ -123,6 +130,7 @@ function combatant(input: CombatantInput): Combatant {
     boss: input.boss ?? false,
     enraged: false,
     statuses: input.statuses ?? { bleed: 0, poison: 0 },
+    resistances: input.resistances ?? { bleed: 0, poison: 0 },
     weaponBleed: input.weaponBleed ?? 0,
     poisonOnHit: input.poisonOnHit ?? 0,
     xpReward: input.xpReward ?? 0,
@@ -178,6 +186,20 @@ function withCombatant(state: CombatState, next: Combatant): CombatState {
   return {
     ...state,
     combatants: state.combatants.map((item) => (item.id === next.id ? next : item)),
+  };
+}
+
+function applyStatus(target: Combatant, key: 'bleed' | 'poison', amount: number): Combatant {
+  if (amount <= 0) return target;
+  const reduced = Math.max(0, amount - (target.resistances?.[key] ?? 0));
+  if (reduced <= 0) return target;
+  return {
+    ...target,
+    statuses: {
+      bleed: target.statuses?.bleed ?? 0,
+      poison: target.statuses?.poison ?? 0,
+      [key]: Math.max(target.statuses?.[key] ?? 0, reduced),
+    },
   };
 }
 
@@ -280,17 +302,11 @@ function enemyTurn(state: CombatState, enemy: Combatant): CombatState {
   const rng = createRng(next.rngState);
   const damage = damageRoll(attacker, player, rng);
   const hpAfter = Math.max(0, player.hp - damage);
-  const nextPlayer: Combatant = {
-    ...player,
-    hp: hpAfter,
-    statuses:
-      attacker.poisonOnHit > 0
-        ? {
-            ...player.statuses,
-            poison: Math.max(player.statuses?.poison ?? 0, attacker.poisonOnHit),
-          }
-        : player.statuses,
-  };
+  const nextPlayer: Combatant = applyStatus(
+    { ...player, hp: hpAfter },
+    'poison',
+    attacker.poisonOnHit,
+  );
 
   next = withCombatant(next, nextPlayer);
   next = {
@@ -452,14 +468,8 @@ export function applyCombatAction(state: CombatState, action: CombatAction): Com
     for (const target of targets) {
       const damage = damageRoll(player, target, rng, 0.6);
       const hpAfter = Math.max(0, target.hp - damage);
-      const statuses =
-        player.weaponBleed > 0
-          ? {
-              ...target.statuses,
-              bleed: Math.max(target.statuses?.bleed ?? 0, player.weaponBleed),
-            }
-          : target.statuses;
-      next = withCombatant(next, { ...target, hp: hpAfter, statuses });
+      const hit = applyStatus({ ...target, hp: hpAfter }, 'bleed', player.weaponBleed);
+      next = withCombatant(next, hit);
       entries.push({
         round: next.round,
         actorId: player.id,
@@ -518,17 +528,8 @@ export function applyCombatAction(state: CombatState, action: CombatAction): Com
   const rng = createRng(state.rngState);
   const damage = damageRoll(player, target, rng, action.type === 'power_strike' ? 1.5 : 1);
   const hpAfter = Math.max(0, target.hp - damage);
-  const statuses =
-    player.weaponBleed > 0
-      ? {
-          ...target.statuses,
-          bleed: Math.max(target.statuses?.bleed ?? 0, player.weaponBleed),
-        }
-      : target.statuses;
-  let next = withCombatant(
-    { ...state, abilityCooldowns: cooldowns },
-    { ...target, hp: hpAfter, statuses },
-  );
+  const hit = applyStatus({ ...target, hp: hpAfter }, 'bleed', player.weaponBleed);
+  let next = withCombatant({ ...state, abilityCooldowns: cooldowns }, hit);
   next = {
     ...next,
     status: 'action_resolved',

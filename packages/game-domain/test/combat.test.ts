@@ -199,6 +199,16 @@ describe('combat engine', () => {
     expect(state.log.some((entry) => entry.action === 'poison')).toBe(true);
   });
 
+  it('reduces poison duration with resistance', () => {
+    const state = build({
+      player: { speed: 1, resistances: { bleed: 0, poison: 1 } },
+      enemy: { speed: 100, poisonOnHit: 2 },
+    });
+    const player = state.combatants.find((item) => item.side === 'player');
+    expect(player?.statuses.poison).toBe(0);
+    expect(state.log.filter((entry) => entry.action === 'poison')).toHaveLength(1);
+  });
+
   it('retreat is terminal and grants no rewards', () => {
     const state = applyCombatAction(build(), { type: 'retreat' });
     expect(state.status).toBe('retreat');

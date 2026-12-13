@@ -10,6 +10,7 @@ export interface EnemyTemplate {
   readonly speed: number;
   readonly xpReward: number;
   readonly goldReward: number;
+  readonly resistances?: { readonly bleed?: number; readonly poison?: number };
 }
 
 /** MVP-бестиарий. Числа — стартовый баланс, уточняются в HR-309. */
@@ -63,6 +64,7 @@ export const BESTIARY: readonly EnemyTemplate[] = [
     speed: 3,
     xpReward: 60,
     goldReward: 35,
+    resistances: { poison: 1 },
   },
   {
     key: 'bandit',
@@ -83,6 +85,7 @@ export const BESTIARY: readonly EnemyTemplate[] = [
     speed: 4,
     xpReward: 22,
     goldReward: 10,
+    resistances: { bleed: 1 },
   },
   {
     key: 'spider',
@@ -147,6 +150,10 @@ export function createEncounter(
       speed: template.speed + (options.boss ? 1 : 0),
       boss: options.boss ?? false,
       poisonOnHit: template.key === 'spider' ? 2 : 0,
+      resistances: {
+        bleed: template.resistances?.bleed ?? 0,
+        poison: template.resistances?.poison ?? 0,
+      },
       xpReward: Math.round(
         (template.xpReward * (options.boss ? 2 : 1) + (tier - 1) * 5) * (options.group ? 0.6 : 1),
       ),
