@@ -77,6 +77,16 @@ export const AcceptQuestCommandSchema = z
 
 export type AcceptQuestCommand = z.infer<typeof AcceptQuestCommandSchema>;
 
+export const RoamingCombatStartCommandSchema = z
+  .object({
+    commandId: z.string().regex(UUID_PATTERN),
+    expectedRevision: z.number().int().nonnegative(),
+    enemyId: z.string().regex(UUID_PATTERN),
+  })
+  .strict();
+
+export type RoamingCombatStartCommand = z.infer<typeof RoamingCombatStartCommandSchema>;
+
 /** Создание мира идемпотентно по commandId; ревизия ещё не существует. */
 export const CreateWorldCommandSchema = z
   .object({

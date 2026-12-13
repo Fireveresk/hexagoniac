@@ -205,5 +205,6 @@
   "enemy.spider": "Паук",
   "character.bonusAttack": "Атака +{value}",
   "character.bonusDefense": "Защита +{value}",
-  "character.bonusSpeed": "Скорость +{value}"
+  "character.bonusSpeed": "Скорость +{value}",
+  "world.enemiesNearby": "Враги рядом"
 }

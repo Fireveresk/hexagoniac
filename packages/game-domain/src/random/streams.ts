@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { createRng, type Rng, type RngState } from './xoshiro.js';
 
 /** Независимые потоки случайности. Потребитель не может занять чужой поток. */
-export const RNG_PURPOSES = ['worldgen', 'events', 'combat', 'loot', 'dungeon'] as const;
+export const RNG_PURPOSES = ['worldgen', 'events', 'combat', 'loot', 'dungeon', 'roam'] as const;
 export type RngPurpose = (typeof RNG_PURPOSES)[number];
 
 /**

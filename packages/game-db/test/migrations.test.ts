@@ -47,6 +47,7 @@ describe('migrations', () => {
       '0005_character_equipment',
       '0006_dungeon_combat',
       '0007_character_quests',
+      '0008_roaming_enemies',
     ]);
 
     const second = await applyMigrations(createPgliteMigrationDatabase(client));
@@ -61,6 +62,7 @@ describe('migrations', () => {
       '0005_character_equipment',
       '0006_dungeon_combat',
       '0007_character_quests',
+      '0008_roaming_enemies',
     ]);
     expect(status.pending).toEqual([]);
   });
@@ -78,6 +80,7 @@ describe('migrations', () => {
         'command_log',
         'dungeon_instances',
         'inventory_items',
+        'roaming_enemies',
         'reward_grants',
         'schema_migrations',
         'users',

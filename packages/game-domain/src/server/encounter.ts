@@ -106,6 +106,8 @@ export interface EncounterOptions {
   readonly tier?: number;
   /** Групповой бой: два ослабленных врага вместо одного. */
   readonly group?: boolean;
+  /** Конкретный шаблон (для бродячего врага). */
+  readonly enemyKey?: string;
 }
 
 /**
@@ -128,9 +130,11 @@ export function createEncounter(
   const enemies: CombatantInput[] = [];
 
   for (let index = 0; index < count; index += 1) {
-    const template = options.boss
-      ? [...BESTIARY].sort((a, b) => b.maxHp - a.maxHp)[0]
-      : pool[index % pool.length];
+    const template = options.enemyKey
+      ? BESTIARY.find((enemy) => enemy.key === options.enemyKey)
+      : options.boss
+        ? [...BESTIARY].sort((a, b) => b.maxHp - a.maxHp)[0]
+        : pool[index % pool.length];
     if (!template) break;
     const bossScale = options.boss ? 0.8 : 1;
     const groupScale = options.group ? 0.55 : 1;

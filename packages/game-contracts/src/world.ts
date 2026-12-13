@@ -52,6 +52,16 @@ export const CharacterSummarySchema = z
 
 export type CharacterSummary = z.infer<typeof CharacterSummarySchema>;
 
+export const RoamingEnemySchema = z
+  .object({
+    id: z.string().regex(UUID_PATTERN),
+    kind: z.string().min(1).max(32),
+    coord: HexCoordSchema,
+  })
+  .strict();
+
+export type RoamingEnemy = z.infer<typeof RoamingEnemySchema>;
+
 export const WorldSnapshotSchema = z
   .object({
     worldId: z.string().regex(UUID_PATTERN),
@@ -62,6 +72,7 @@ export const WorldSnapshotSchema = z
     character: CharacterSummarySchema,
     cells: z.array(MapCellSchema).max(20_000),
     legalMoves: z.array(HexCoordSchema).max(6),
+    roamingEnemies: z.array(RoamingEnemySchema).max(20).optional(),
   })
   .strict();
 

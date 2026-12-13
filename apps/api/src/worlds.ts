@@ -44,6 +44,7 @@ import {
   type DungeonInstanceRow,
   dungeonInstances,
   inventoryItems,
+  roamingEnemies,
   type UserRow,
   users,
   worldCreations,
@@ -78,6 +79,7 @@ import {
   isExplored,
   lootDungeonChest,
   moveDungeon,
+  nextRoamingStep,
   normalizeQuestState,
   placeEvents,
   projectFog,
@@ -85,6 +87,7 @@ import {
   QUESTS,
   shopCatalog,
   shopPrice,
+  spawnRoamingEnemies,
   statsForLevel,
   statsWithEquipment,
 } from '@hexrealms/game-domain/server';
@@ -208,6 +211,16 @@ export async function buildSnapshot(
     explored: Buffer.from(player.explored),
     events,
   });
+  const visible = new Set(
+    projection.cells
+      .filter((cell) => cell.state === 'visible')
+      .map((cell) => `${cell.coord.q},${cell.coord.r}`),
+  );
+  const roaming = await db
+    .select()
+    .from(roamingEnemies)
+    .where(and(eq(roamingEnemies.worldId, world.id), eq(roamingEnemies.defeated, false)))
+    .orderBy(roamingEnemies.id);
 
   return WorldSnapshotSchema.parse({
     worldId: world.id,
@@ -240,6 +253,13 @@ export async function buildSnapshot(
         : {}),
     })),
     legalMoves: projection.legalMoves.map((move) => ({ q: move.q, r: move.r })),
+    roamingEnemies: roaming
+      .filter((enemy) => visible.has(`${enemy.q},${enemy.r}`))
+      .map((enemy) => ({
+        id: enemy.id,
+        kind: enemy.kind,
+        coord: { q: enemy.q, r: enemy.r },
+      })),
   });
 }
 
@@ -302,6 +322,27 @@ export async function createWorld(
         name: 'Wanderer',
       });
       await t.insert(worldCreations).values({ userId: user.id, commandId, worldId: world.id });
+
+      const placements = placeEvents(generated, world.seed, eventRules);
+      const spawns = spawnRoamingEnemies(
+        world.seed,
+        world.worldgenVersion,
+        generated.cells,
+        [...placements.keys()].map((key) => {
+          const [q, r] = key.split(',').map(Number);
+          return { q: q ?? 0, r: r ?? 0 };
+        }),
+      );
+      if (spawns.length > 0) {
+        await t.insert(roamingEnemies).values(
+          spawns.map((spawn) => ({
+            worldId: world.id,
+            kind: spawn.kind,
+            q: spawn.q,
+            r: spawn.r,
+          })),
+        );
+      }
 
       return buildSnapshot(t, world, player, user.id);
     });
@@ -422,6 +463,32 @@ export async function moveInWorld(
         lastPlayedAt: now,
       })
       .where(and(eq(worldPlayers.worldId, worldId), eq(worldPlayers.userId, user.id)));
+
+    const enemies = await t
+      .select()
+      .from(roamingEnemies)
+      .where(and(eq(roamingEnemies.worldId, worldId), eq(roamingEnemies.defeated, false)))
+      .orderBy(roamingEnemies.id);
+    const occupied: Array<{ q: number; r: number }> = [];
+    for (const enemy of enemies) {
+      const next = nextRoamingStep(
+        world.seed,
+        world.worldgenVersion,
+        enemy.id,
+        { q: enemy.q, r: enemy.r },
+        revision,
+        generated.cells,
+        occupied,
+        { q: command.to.q, r: command.to.r },
+      );
+      occupied.push(next);
+      if (next.q !== enemy.q || next.r !== enemy.r) {
+        await t
+          .update(roamingEnemies)
+          .set({ q: next.q, r: next.r })
+          .where(eq(roamingEnemies.id, enemy.id));
+      }
+    }
 
     const snapshot = await buildSnapshot(
       t,

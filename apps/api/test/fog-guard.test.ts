@@ -128,6 +128,7 @@ describe('fog guard', () => {
         'POST /worlds/:worldId/dungeons/move',
         'POST /worlds/:worldId/equipment/equip',
         'POST /worlds/:worldId/events/:eventId/resolve',
+        'POST /worlds/:worldId/roaming/combat/start',
         'POST /worlds/:worldId/inventory/use',
         'POST /worlds/:worldId/move',
         'POST /worlds/:worldId/shop/buy',

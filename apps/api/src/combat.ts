@@ -8,6 +8,7 @@ import {
   CombatSnapshotSchema,
   type CombatStartCommand,
   type DungeonCombatStartCommand,
+  type RoamingCombatStartCommand,
 } from '@hexrealms/game-contracts';
 import {
   type CharacterRow,
@@ -18,12 +19,14 @@ import {
   dungeonInstances,
   inventoryItems,
   rewardGrants,
+  roamingEnemies,
   worldEvents,
   type WorldPlayerRow,
   worldPlayers,
   type WorldRow,
   worlds,
 } from '@hexrealms/game-db';
+import { distance } from '@hexrealms/game-domain/hex';
 import {
   activeEquipmentSets,
   applyCombatAction,
@@ -327,6 +330,137 @@ export async function startCombat(
   });
 }
 
+export async function startRoamingCombat(
+  db: AppDatabase,
+  user: { id: string },
+  worldId: string,
+  command: RoamingCombatStartCommand,
+): Promise<CombatResult> {
+  const [logged] = await db
+    .select()
+    .from(commandLog)
+    .where(and(eq(commandLog.worldId, worldId), eq(commandLog.commandId, command.commandId)))
+    .limit(1);
+  if (logged) {
+    const parsed = CombatResultSchema.safeParse(logged.result);
+    if (!parsed.success) throw new ApiError('INTERNAL', 500, 'Повреждённый лог команды');
+    return parsed.data;
+  }
+
+  return db.transaction(async (tx) => {
+    const t = tx as unknown as AppDatabase;
+
+    const [world] = await t
+      .select()
+      .from(worlds)
+      .where(and(eq(worlds.id, worldId), eq(worlds.ownerId, user.id)))
+      .for('update');
+    if (!world) throw new ApiError('NOT_FOUND', 404, 'Мир не найден');
+    if (world.revision !== command.expectedRevision) {
+      throw new ApiError('REVISION_CONFLICT', 409, 'Мир изменился, обновите снапшот');
+    }
+
+    const [player] = await t
+      .select()
+      .from(worldPlayers)
+      .where(and(eq(worldPlayers.worldId, worldId), eq(worldPlayers.userId, user.id)))
+      .for('update');
+    if (!player) throw new ApiError('NOT_FOUND', 404, 'Мир не найден');
+
+    const [character] = await t
+      .select()
+      .from(characters)
+      .where(and(eq(characters.worldId, worldId), eq(characters.userId, user.id)))
+      .for('update');
+    if (!character) throw new ApiError('INTERNAL', 500, 'Персонаж не найден');
+
+    const [enemy] = await t
+      .select()
+      .from(roamingEnemies)
+      .where(
+        and(
+          eq(roamingEnemies.id, command.enemyId),
+          eq(roamingEnemies.worldId, worldId),
+          eq(roamingEnemies.defeated, false),
+        ),
+      )
+      .for('update');
+    if (!enemy) throw new ApiError('NOT_FOUND', 404, 'Враг не найден');
+    if (distance({ q: player.positionQ, r: player.positionR }, { q: enemy.q, r: enemy.r }) > 2) {
+      throw new ApiError('VALIDATION_FAILED', 422, 'Враг вне зоны видимости');
+    }
+    if (!isExplored(Buffer.from(player.explored), { q: enemy.q, r: enemy.r }, world.radius)) {
+      throw new ApiError('VALIDATION_FAILED', 422, 'Враг ещё не обнаружен');
+    }
+
+    const [active] = await t
+      .select()
+      .from(combatSessions)
+      .where(
+        and(
+          eq(combatSessions.worldId, worldId),
+          eq(combatSessions.userId, user.id),
+          inArray(combatSessions.status, [...ACTIVE_STATUSES]),
+        ),
+      )
+      .limit(1);
+    if (active) throw new ApiError('COMBAT_STATE', 409, 'Сначала завершите текущий бой');
+
+    const combatId = randomUUID();
+    const state = createCombat({
+      combatId,
+      player: playerInput(character),
+      enemies: createEncounter(world.seed, world.worldgenVersion, `roam:${enemy.id}`, {
+        tier: character.level || 1,
+        enemyKey: enemy.kind,
+      }),
+    });
+
+    const [row] = await t
+      .insert(combatSessions)
+      .values({
+        id: combatId,
+        worldId,
+        userId: user.id,
+        status: state.status,
+        state: state as unknown as Record<string, unknown>,
+        roamEnemyId: enemy.id,
+        revision: 0,
+      })
+      .returning();
+    if (!row) throw new ApiError('INTERNAL', 500, 'Не удалось создать бой');
+
+    const revision = world.revision + 1;
+    const now = new Date();
+    await t.update(worlds).set({ revision, updatedAt: now }).where(eq(worlds.id, worldId));
+    await t
+      .update(worldPlayers)
+      .set({ lastPlayedAt: now })
+      .where(and(eq(worldPlayers.worldId, worldId), eq(worldPlayers.userId, user.id)));
+
+    const snapshot = await buildSnapshot(
+      t,
+      { ...world, revision, updatedAt: now },
+      { ...player, lastPlayedAt: now },
+      user.id,
+    );
+    const result: CombatResult = {
+      combat: toCombatSnapshot(combatId, state, 0),
+      snapshot,
+    };
+
+    await t.insert(commandLog).values({
+      worldId,
+      userId: user.id,
+      commandId: command.commandId,
+      commandType: 'roaming_combat_start',
+      result: result as unknown as Record<string, unknown>,
+    });
+
+    return result;
+  });
+}
+
 export async function startDungeonCombat(
   db: AppDatabase,
   user: { id: string },
@@ -583,6 +717,13 @@ export async function combatAction(
         await advanceCharacterQuests(t, character, 'defeat_enemy', 1);
         await advanceCharacterQuests(t, character, 'earn_gold', reward.gold);
       }
+    }
+
+    if (next.status === 'victory' && row.roamEnemyId) {
+      await t
+        .update(roamingEnemies)
+        .set({ defeated: true })
+        .where(eq(roamingEnemies.id, row.roamEnemyId));
     }
 
     if (next.status === 'defeat') {

@@ -137,6 +137,13 @@ export function WorldPage() {
     const off = handle.onCellClick((coord) => {
       const current = snapshotRef.current;
       if (!current) return;
+      const enemy = current.roamingEnemies?.find(
+        (item) => item.coord.q === coord.q && item.coord.r === coord.r,
+      );
+      if (enemy) {
+        void startRoamingFight(enemy.id);
+        return;
+      }
       const legal = current.legalMoves.some((item) => item.q === coord.q && item.r === coord.r);
       if (legal) {
         void move(coord.q, coord.r);
@@ -343,6 +350,29 @@ export function WorldPage() {
             .join(', '),
         }),
       );
+    } catch (cause) {
+      setError(errorText(cause));
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function startRoamingFight(enemyId: string) {
+    const current = snapshotRef.current;
+    if (!current || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await client.startRoamingCombat(current.worldId, {
+        commandId: crypto.randomUUID(),
+        expectedRevision: current.revision,
+        enemyId,
+      });
+      apply(result.snapshot);
+      setCombat(result.combat);
+      setSelectedEvent(null);
     } catch (cause) {
       setError(errorText(cause));
     } finally {
@@ -826,6 +856,30 @@ export function WorldPage() {
                 <p className="border-t border-[var(--hr-border)] pt-2 text-[11px] text-[var(--hr-muted)]">
                   {t('world.enemyHint')}
                 </p>
+                {snapshot?.roamingEnemies && snapshot.roamingEnemies.length > 0 ? (
+                  <div className="border-t border-[var(--hr-border)] pt-2">
+                    <p className="text-xs font-semibold">{t('world.enemiesNearby')}</p>
+                    <ul className="mt-1 space-y-1">
+                      {snapshot.roamingEnemies.map((enemy) => (
+                        <li key={enemy.id}>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void startRoamingFight(enemy.id)}
+                            className="flex w-full items-center gap-2 rounded-lg border border-[var(--hr-border)] px-2 py-1.5 text-left text-xs hover:bg-[var(--hr-border)]/40 disabled:opacity-50"
+                          >
+                            <span className="min-w-0 flex-1 truncate">
+                              {t(`enemy.${enemy.kind}` as MessageKey)}
+                            </span>
+                            <span className="text-[var(--hr-muted)]">
+                              {enemy.coord.q},{enemy.coord.r}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
                 <p className="text-[11px] text-[var(--hr-muted)]">{t('world.cameraHint')}</p>
               </div>
             ) : null}

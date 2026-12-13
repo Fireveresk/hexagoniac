@@ -29,6 +29,7 @@ export interface RendererSnapshot {
   readonly cells: readonly SnapshotCell[];
   readonly legalMoves: readonly Axial[];
   readonly extent: { readonly radius: number };
+  readonly roamingEnemies?: readonly { readonly kind: string; readonly coord: Axial }[];
 }
 
 export interface HexRendererHandle {
@@ -294,6 +295,26 @@ class HexScene extends Phaser.Scene {
       if (cell.eventId) {
         this.drawEventMarker(center, cell.eventKind);
       }
+    }
+
+    for (const enemy of snapshot.roamingEnemies ?? []) {
+      const center = axialToPixel(enemy.coord, { size: this.size });
+      graphics.fillStyle(0xff8c42, 0.95);
+      graphics.fillCircle(center.x, center.y, this.size * 0.2);
+      graphics.lineStyle(3, 0x07101f, 1);
+      graphics.strokeCircle(center.x, center.y, this.size * 0.2);
+      graphics.lineBetween(
+        center.x - this.size * 0.11,
+        center.y - this.size * 0.11,
+        center.x + this.size * 0.11,
+        center.y + this.size * 0.11,
+      );
+      graphics.lineBetween(
+        center.x - this.size * 0.11,
+        center.y + this.size * 0.11,
+        center.x + this.size * 0.11,
+        center.y - this.size * 0.11,
+      );
     }
 
     const position = axialToPixel(snapshot.position, { size: this.size });

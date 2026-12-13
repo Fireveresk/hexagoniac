@@ -133,6 +133,22 @@ export const dungeonInstances = pgTable('dungeon_instances', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const roamingEnemies = pgTable(
+  'roaming_enemies',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    worldId: uuid('world_id')
+      .notNull()
+      .references(() => worlds.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    q: integer('q').notNull(),
+    r: integer('r').notNull(),
+    defeated: boolean('defeated').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('roaming_enemies_world_idx').on(table.worldId, table.defeated)],
+);
+
 export const combatSessions = pgTable('combat_sessions', {
   id: uuid('id').primaryKey().defaultRandom(),
   worldId: uuid('world_id')
@@ -148,6 +164,7 @@ export const combatSessions = pgTable('combat_sessions', {
     .default(sql`'{}'::jsonb`),
   dungeonId: uuid('dungeon_id').references(() => dungeonInstances.id, { onDelete: 'cascade' }),
   roomId: integer('room_id'),
+  roamEnemyId: uuid('roam_enemy_id').references(() => roamingEnemies.id, { onDelete: 'set null' }),
   revision: bigint('revision', { mode: 'number' }).notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -229,6 +246,7 @@ export const schema = {
   characters,
   worldEvents,
   dungeonInstances,
+  roamingEnemies,
   combatSessions,
   rewardGrants,
   inventoryItems,
@@ -242,6 +260,7 @@ export type WorldPlayerRow = typeof worldPlayers.$inferSelect;
 export type CharacterRow = typeof characters.$inferSelect;
 export type WorldEventRow = typeof worldEvents.$inferSelect;
 export type DungeonInstanceRow = typeof dungeonInstances.$inferSelect;
+export type RoamingEnemyRow = typeof roamingEnemies.$inferSelect;
 export type CombatSessionRow = typeof combatSessions.$inferSelect;
 export type RewardGrantRow = typeof rewardGrants.$inferSelect;
 export type InventoryItemRow = typeof inventoryItems.$inferSelect;

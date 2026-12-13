@@ -40,6 +40,7 @@ import {
   QuestClaimResultSchema,
   type QuestListResult,
   QuestListResultSchema,
+  type RoamingCombatStartCommand,
   type ShopBuyResult,
   ShopBuyResultSchema,
   type ShopCatalog,
@@ -122,6 +123,7 @@ export interface ApiClient {
   getActiveCombat(worldId: string): Promise<{ combat: CombatSnapshot | null }>;
   startCombat(worldId: string, command: CombatStartCommand): Promise<CombatResult>;
   startDungeonCombat(worldId: string, command: DungeonCombatStartCommand): Promise<CombatResult>;
+  startRoamingCombat(worldId: string, command: RoamingCombatStartCommand): Promise<CombatResult>;
   combatAction(combatId: string, command: CombatCommand): Promise<CombatResult>;
   equipItem(worldId: string, command: EquipItemCommand): Promise<WorldSnapshot>;
   enterDungeon(worldId: string, command: DungeonEnterCommand): Promise<DungeonTransitionResult>;
@@ -279,6 +281,11 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       }),
     startDungeonCombat: (worldId, command) =>
       request(`/worlds/${encodeURIComponent(worldId)}/dungeons/combat/start`, CombatResultSchema, {
+        method: 'POST',
+        body: JSON.stringify(command),
+      }),
+    startRoamingCombat: (worldId, command) =>
+      request(`/worlds/${encodeURIComponent(worldId)}/roaming/combat/start`, CombatResultSchema, {
         method: 'POST',
         body: JSON.stringify(command),
       }),

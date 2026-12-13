@@ -157,6 +157,21 @@ const CHARACTER_QUESTS_SQL = `
 ALTER TABLE characters ADD COLUMN IF NOT EXISTS quests jsonb NOT NULL DEFAULT '{}'::jsonb;
 `;
 
+const ROAMING_ENEMIES_SQL = `
+CREATE TABLE IF NOT EXISTS roaming_enemies (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  world_id uuid NOT NULL REFERENCES worlds(id) ON DELETE CASCADE,
+  kind text NOT NULL,
+  q integer NOT NULL,
+  r integer NOT NULL,
+  defeated boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS roaming_enemies_world_idx ON roaming_enemies (world_id, defeated);
+ALTER TABLE combat_sessions ADD COLUMN IF NOT EXISTS roam_enemy_id uuid
+  REFERENCES roaming_enemies(id) ON DELETE SET NULL;
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   { id: '0001_init', sql: INIT_SQL },
   { id: '0002_world_creations', sql: WORLD_CREATIONS_SQL },
@@ -165,4 +180,5 @@ export const MIGRATIONS: readonly Migration[] = [
   { id: '0005_character_equipment', sql: CHARACTER_EQUIPMENT_SQL },
   { id: '0006_dungeon_combat', sql: DUNGEON_COMBAT_SQL },
   { id: '0007_character_quests', sql: CHARACTER_QUESTS_SQL },
+  { id: '0008_roaming_enemies', sql: ROAMING_ENEMIES_SQL },
 ];

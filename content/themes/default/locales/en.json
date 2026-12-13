@@ -205,5 +205,6 @@
   "enemy.spider": "Spider",
   "character.bonusAttack": "Attack +{value}",
   "character.bonusDefense": "Defense +{value}",
-  "character.bonusSpeed": "Speed +{value}"
+  "character.bonusSpeed": "Speed +{value}",
+  "world.enemiesNearby": "Enemies nearby"
 }

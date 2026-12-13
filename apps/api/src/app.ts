@@ -22,6 +22,7 @@ import {
   RecoverCommandSchema,
   RefreshCommandSchema,
   RegisterCommandSchema,
+  RoamingCombatStartCommandSchema,
   UpdatePasswordCommandSchema,
   UseItemCommandSchema,
   UUID_PATTERN,
@@ -40,6 +41,7 @@ import {
   getCombat,
   startCombat,
   startDungeonCombat,
+  startRoamingCombat,
 } from './combat.js';
 import { type AppConfig, loadConfig } from './config.js';
 import { createDatabase, type DatabaseHandle } from './db.js';
@@ -595,6 +597,16 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     if (!body.success) throw validationError(body.error);
     const user = await ensureUser(database.db, authSubject(request));
     const result = await startCombat(database.db, user, params.data.worldId, body.data);
+    return sendOk(reply, request.id, result);
+  });
+
+  app.post('/worlds/:worldId/roaming/combat/start', authed, async (request, reply) => {
+    const params = worldParamsSchema.safeParse(request.params);
+    if (!params.success) throw validationError(params.error);
+    const body = RoamingCombatStartCommandSchema.safeParse(request.body);
+    if (!body.success) throw validationError(body.error);
+    const user = await ensureUser(database.db, authSubject(request));
+    const result = await startRoamingCombat(database.db, user, params.data.worldId, body.data);
     return sendOk(reply, request.id, result);
   });
 
