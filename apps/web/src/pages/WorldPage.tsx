@@ -454,6 +454,9 @@ export function WorldPage() {
       });
       setCombat(result.combat);
       apply(result.snapshot);
+      const beforeHp = combat.combatants.find((item) => item.side === 'player')?.hp ?? 0;
+      const afterHp = result.combat.combatants.find((item) => item.side === 'player')?.hp ?? 0;
+      if (afterHp < beforeHp) playSound('hit');
       if (result.combat.status === 'victory') playSound('victory');
       if (result.combat.status === 'defeat') playSound('defeat');
       if (result.combat.status === 'retreat') playSound('click');

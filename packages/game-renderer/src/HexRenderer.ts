@@ -29,7 +29,7 @@ export interface RendererSnapshot {
   readonly cells: readonly SnapshotCell[];
   readonly legalMoves: readonly Axial[];
   readonly extent: { readonly radius: number };
-  readonly roamingEnemies?: readonly { readonly kind: string; readonly coord: Axial }[];
+  readonly roamingEnemies?: readonly { readonly kind: string; readonly coord: Axial }[] | undefined;
 }
 
 export interface HexRendererHandle {

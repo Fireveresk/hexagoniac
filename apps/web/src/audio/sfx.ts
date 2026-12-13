@@ -14,6 +14,7 @@ export type SoundName =
 const STORAGE_KEY = 'hexrealms.sfx.muted';
 let context: AudioContext | null = null;
 let muted = readMuted();
+let ambient: { gain: GainNode; oscillators: OscillatorNode[] } | null = null;
 
 function readMuted(): boolean {
   if (typeof window === 'undefined') return false;
@@ -56,6 +57,39 @@ function tone(
   oscillator.stop(start + duration + 0.02);
 }
 
+function startAmbient(ctx: AudioContext): void {
+  if (ambient || muted) return;
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.008, ctx.currentTime + 2);
+  gain.connect(ctx.destination);
+  const oscillators = [55, 82.5, 110].map((frequency, index) => {
+    const oscillator = ctx.createOscillator();
+    oscillator.type = index === 2 ? 'sine' : 'triangle';
+    oscillator.frequency.setValueAtTime(frequency, ctx.currentTime);
+    oscillator.connect(gain);
+    oscillator.start();
+    return oscillator;
+  });
+  ambient = { gain, oscillators };
+}
+
+function stopAmbient(): void {
+  if (!ambient) return;
+  const current = ambient;
+  ambient = null;
+  current.gain.gain.cancelScheduledValues(context?.currentTime ?? 0);
+  current.gain.gain.setValueAtTime(0.0001, context?.currentTime ?? 0);
+  for (const oscillator of current.oscillators) {
+    try {
+      oscillator.stop();
+    } catch {
+      // already stopped
+    }
+  }
+  current.gain.disconnect();
+}
+
 export function isSoundMuted(): boolean {
   return muted;
 }
@@ -67,6 +101,11 @@ export function setSoundMuted(value: boolean): void {
   } catch {
     // storage may be unavailable in private mode
   }
+  if (value) {
+    stopAmbient();
+  } else if (context) {
+    startAmbient(context);
+  }
 }
 
 export function playSound(name: SoundName): void {
@@ -74,6 +113,7 @@ export function playSound(name: SoundName): void {
   const ctx = audioContext();
   if (!ctx) return;
   if (ctx.state === 'suspended') void ctx.resume();
+  startAmbient(ctx);
   switch (name) {
     case 'click':
       tone(ctx, 520, 0.045, 'triangle', 0.03);

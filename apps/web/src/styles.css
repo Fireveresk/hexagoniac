@@ -53,6 +53,24 @@ body {
   animation: combat-log-in 220ms ease-out;
 }
 
+@keyframes combat-hit {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+
+.combat-hit {
+  animation: combat-hit 200ms ease-out;
+  border-color: var(--hr-danger) !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

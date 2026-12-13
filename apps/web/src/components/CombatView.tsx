@@ -1,5 +1,5 @@
 import type { CombatSnapshot } from '@hexrealms/game-contracts';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { MessageKey } from '../i18n/messages';
 import { t } from '../i18n/translator';
@@ -63,6 +63,20 @@ export function CombatView({
   const cleaveCooldown = combat.abilityCooldowns?.cleave ?? 0;
   const secondWindCooldown = combat.abilityCooldowns?.second_wind ?? 0;
   const player = combat.combatants.find((item) => item.side === 'player');
+  const previousHp = useRef<number | null>(null);
+  const [hit, setHit] = useState(false);
+
+  useEffect(() => {
+    const hp = player?.hp ?? null;
+    if (previousHp.current !== null && hp !== null && hp < previousHp.current) {
+      setHit(true);
+      const timeout = window.setTimeout(() => setHit(false), 240);
+      previousHp.current = hp;
+      return () => window.clearTimeout(timeout);
+    }
+    previousHp.current = hp;
+    return undefined;
+  }, [player?.hp]);
 
   const ordered = combat.initiative
     .map((id) => combat.combatants.find((item) => item.id === id))
@@ -110,7 +124,9 @@ export function CombatView({
               item.id === combat.activeCombatantId
                 ? 'border-[var(--hr-accent)] shadow-[0_0_0_1px_var(--hr-accent),0_0_24px_-8px_var(--hr-accent)]'
                 : 'border-[var(--hr-border)]'
-            } ${item.hp <= 0 ? 'opacity-50' : ''}`}
+            } ${item.hp <= 0 ? 'opacity-50' : ''} ${
+              item.side === 'player' && hit ? 'combat-hit' : ''
+            }`}
           >
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-semibold">{displayName(item.name)}</h2>
