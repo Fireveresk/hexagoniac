@@ -202,5 +202,8 @@
   "common.loading": "Loading…",
   "combat.poisoned": "Poisoned ({turns})",
   "combat.action.poison": "poisons",
-  "enemy.spider": "Spider"
+  "enemy.spider": "Spider",
+  "character.bonusAttack": "Attack +{value}",
+  "character.bonusDefense": "Defense +{value}",
+  "character.bonusSpeed": "Speed +{value}"
 }

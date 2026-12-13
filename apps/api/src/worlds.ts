@@ -66,6 +66,7 @@ import {
   DungeonError,
   type DungeonRules,
   type DungeonState,
+  EQUIPMENT,
   eventAt,
   type EventPlacement,
   type EventRules,
@@ -1168,6 +1169,16 @@ export async function getInventory(
       quantity: item.quantity,
       rarity: item.rarity,
     })),
+    equipmentBonuses: Object.fromEntries(
+      Object.entries(EQUIPMENT).map(([itemKey, bonus]) => [
+        itemKey,
+        {
+          attack: bonus.attack ?? 0,
+          defense: bonus.defense ?? 0,
+          speed: bonus.speed ?? 0,
+        },
+      ]),
+    ),
   };
 }
 

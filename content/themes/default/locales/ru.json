@@ -202,5 +202,8 @@
   "combat.action.bleed": "кровоточит",
   "combat.poisoned": "Отравление ({turns})",
   "combat.action.poison": "отравлен",
-  "enemy.spider": "Паук"
+  "enemy.spider": "Паук",
+  "character.bonusAttack": "Атака +{value}",
+  "character.bonusDefense": "Защита +{value}",
+  "character.bonusSpeed": "Скорость +{value}"
 }

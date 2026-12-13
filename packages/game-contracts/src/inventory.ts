@@ -10,10 +10,21 @@ export const InventoryItemSchema = z
 
 export type InventoryItem = z.infer<typeof InventoryItemSchema>;
 
+export const EquipmentBonusSchema = z
+  .object({
+    attack: z.number().int().nonnegative(),
+    defense: z.number().int().nonnegative(),
+    speed: z.number().int().nonnegative(),
+  })
+  .strict();
+
+export type EquipmentBonus = z.infer<typeof EquipmentBonusSchema>;
+
 export const InventoryResultSchema = z
   .object({
     gold: z.number().int().nonnegative(),
     items: z.array(InventoryItemSchema).max(200),
+    equipmentBonuses: z.record(z.string(), EquipmentBonusSchema).optional(),
   })
   .strict();
 

@@ -135,9 +135,29 @@ export function CharacterPanel({
               const equipped = equipment.includes(item.itemKey);
               const canEquip = EQUIPPABLE.has(item.itemKey) && !equipped;
               const canUse = USABLE.has(item.itemKey);
+              const bonus = inventory.equipmentBonuses?.[item.itemKey];
+              const bonusParts: string[] = [];
+              if (bonus?.attack) {
+                bonusParts.push(t('character.bonusAttack', { value: bonus.attack }));
+              }
+              if (bonus?.defense) {
+                bonusParts.push(t('character.bonusDefense', { value: bonus.defense }));
+              }
+              if (bonus?.speed) {
+                bonusParts.push(t('character.bonusSpeed', { value: bonus.speed }));
+              }
               return (
                 <li key={item.itemKey} className="flex items-center justify-between gap-2">
-                  <span className="truncate">{t(`item.${item.itemKey}` as MessageKey)}</span>
+                  <div className="min-w-0">
+                    <span className="block truncate">
+                      {t(`item.${item.itemKey}` as MessageKey)}
+                    </span>
+                    {bonusParts.length > 0 ? (
+                      <span className="block text-[11px] text-[var(--hr-muted)]">
+                        {bonusParts.join(' · ')}
+                      </span>
+                    ) : null}
+                  </div>
                   {equipped ? (
                     <span className="shrink-0 text-xs text-[var(--hr-muted)]">
                       {t('character.equipped')}

@@ -79,6 +79,22 @@ async function findHerbAndBattle(): Promise<{
 }
 
 describe('inventory consumables', () => {
+  it('exposes equipment bonuses for the inventory comparison', async () => {
+    const world = await createWorld();
+    const response = await app.inject({
+      method: 'GET',
+      url: `/worlds/${world.worldId}/inventory`,
+      headers: auth(),
+    });
+    expect(response.statusCode).toBe(200);
+    const bonuses = response.json().data.equipmentBonuses as Record<
+      string,
+      { attack: number; defense: number; speed: number }
+    >;
+    expect(bonuses['silver-dagger']).toEqual({ attack: 1, defense: 0, speed: 1 });
+    expect(bonuses['tower-shield']).toEqual({ attack: 0, defense: 2, speed: 0 });
+  });
+
   it('heals with a herb after taking damage and consumes it', async () => {
     const { world, itemKey, battleCell } = await findHerbAndBattle();
     if (!battleCell.eventId) throw new Error('нет боя');

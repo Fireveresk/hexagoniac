@@ -3,7 +3,7 @@
 - Дата: 2026-12-11
 - Веха: **M4 — Hardening & RC** — **закрыта**
 - Прогресс M4: **7 из 7 задач**
-- Тесты: **239** unit/integration + **30** E2E (desktop, tablet, mobile)
+- Тесты: **240** unit/integration + **30** E2E (desktop, tablet, mobile)
 - Общий прогресс бэклога: **61 из 61 задачи (100%)**, **69,5 из 69,5 агент-дней (100%)**
 
 ## M5: чек-лист
@@ -196,6 +196,12 @@ E2E (требует загруженного Chromium):
 $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $PWD '.playwright-browsers'
 pnpm.cmd run test:e2e      # 30 passed
 ```
+
+## v0.20 Equipment Comparison
+
+- inventory `equipmentBonuses`;
+- бонусы предметов отображаются до экипировки;
+- 240 unit/integration + 30 E2E.
 
 ## v0.19 Resistances
 
